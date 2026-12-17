@@ -2,9 +2,12 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { config } from './config.js';
-import { db, getPlayer } from './database.js';
+import { db, getPlayer, logTransaction } from './database.js';
 
 import {
   createPlayer,
@@ -16,27 +19,32 @@ import {
 
 import {
   createOtp,
-  resetPassword,
-  createRegistrationOtp,
-  verifyRegistrationOtp
+  resetPassword
 } from './otp.js';
 
 import { sendWhatsAppText, startBot } from './bot.js';
+
 import {
   migrationCosts,
-  migrationReputation,
   wallOrder,
   wallProfiles
 } from './world.js';
 
 const app = express();
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const publicDirectory = path.resolve(__dirname, '../public');
+
 app.set('trust proxy', 1);
 
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 
-// NETLIFY FRONTEND CONNECTION
+// ========================================
+// CORS — NETLIFY FRONTEND
+// ========================================
+
 const allowedOrigins = [
   process.env.FRONTEND_URL,
   process.env.NETLIFY_URL,
@@ -44,7 +52,7 @@ const allowedOrigins = [
   'http://127.0.0.1:3000'
 ]
   .filter(Boolean)
-  .map(url => url.replace(/\/$/, ''));
+  .map(value => value.replace(/\/$/, ''));
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
@@ -70,18 +78,22 @@ app.use((req, res, next) => {
   next();
 });
 
-// Render can still serve the frontend during development.
-app.use(express.static('public', {
-  maxAge: '30d',
-  immutable: true,
+// ========================================
+// STATIC FRONTEND — RENDER FALLBACK
+// ========================================
+
+app.use(express.static(publicDirectory, {
+  maxAge: '1h',
   setHeaders(res, filePath) {
     if (/\.html$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'no-cache');
-    } else if (/\.(css|js)$/i.test(filePath)) {
-      res.setHeader('Cache-Control', 'public, max-age=3600');
     }
   }
 }));
+
+// ========================================
+// RATE LIMITING
+// ========================================
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -103,6 +115,10 @@ const otpLimiter = rateLimit({
   }
 });
 
+// ========================================
+// GENERAL HELPERS
+// ========================================
+
 const normalisePhone = value =>
   String(value || '').replace(/\D/g, '');
 
@@ -123,7 +139,10 @@ function cookieOptions() {
 
 function currentPlayer(req) {
   const session = readSession(req.cookies.ft_session || '');
-  return session ? getPlayer(session.phone) : null;
+
+  if (!session || !session.phone) return null;
+
+  return getPlayer(session.phone);
 }
 
 function requireLogin(req, res, next) {
@@ -140,9 +159,14 @@ function requireLogin(req, res, next) {
 }
 
 function publicPlayer(player) {
+  if (!player) return null;
+
+  const founder = isOwner(player.phone);
+
   return {
     id: player.personnel_id,
     name: player.display_name,
+
     wall: player.wall,
     district: player.district,
     danger: player.danger,
@@ -164,13 +188,20 @@ function publicPlayer(player) {
 
     titanKills: player.titan_kills || 0,
 
-    debt: isOwner(player.phone) ? 0 : (player.debt || 0),
+    debt: founder ? 0 : (player.debt || 0),
 
-    isOwner: isOwner(player.phone)
+    isOwner: founder
   };
 }
 
+function sendPage(res, filename) {
+  return res.sendFile(path.join(publicDirectory, filename));
+}
+
+// ========================================
 // HEALTH CHECK
+// ========================================
+
 app.get('/health', (_req, res) => {
   res.json({
     ok: true,
@@ -179,94 +210,46 @@ app.get('/health', (_req, res) => {
   });
 });
 
-// CHECK REGISTRATION INVITATION
+// ========================================
+// REGISTRATION INVITATION
+// ========================================
+
 app.get('/api/registration/:token', (req, res) => {
-  const crypto = requireCrypto();
-
-  const tokenHash = crypto
-    .createHash('sha256')
-    .update(req.params.token)
-    .digest('hex');
-
-  const row = db.prepare(`
-    SELECT phone, expires_at, used
-    FROM registration_tokens
-    WHERE token_hash = ?
-  `).get(tokenHash);
-
-  if (!row || row.used || row.expires_at < Date.now()) {
-    return res.status(400).json({
-      error: 'This registration invitation has expired.'
-    });
-  }
-
-  res.json({ phone: row.phone });
-});
-
-function requireCrypto() {
-  return cryptoModule;
-}
-
-import cryptoModule from 'node:crypto';
-
-// SEND REGISTRATION VERIFICATION CODE
-app.post('/api/send-registration-otp', otpLimiter, async (req, res) => {
   try {
-    const phone = normalisePhone(req.body.phone);
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(req.params.token)
+      .digest('hex');
 
-    if (!validPhone(phone)) {
+    const row = db.prepare(`
+      SELECT phone, expires_at, used
+      FROM registration_tokens
+      WHERE token_hash = ?
+    `).get(tokenHash);
+
+    if (!row || row.used || row.expires_at < Date.now()) {
       return res.status(400).json({
-        error: 'Enter a valid WhatsApp number with country code.'
+        error: 'This registration invitation has expired.'
       });
     }
 
-    const otp = await createRegistrationOtp(phone);
-
-    await sendWhatsAppText(
-      phone,
-      `🛡️ FOUNDING TITAN — PARADIS REGISTRATION\n\nYour verification code is: ${otp}\n\nThis code expires in 5 minutes. Do not share it with anyone.`
-    );
-
-    res.json({
-      ok: true,
-      message: 'Verification code sent to your WhatsApp.'
+    return res.json({
+      phone: row.phone
     });
 
   } catch (error) {
-    console.error('Registration OTP error:', error.message);
+    console.error('Invitation check failed:', error);
 
-    res.status(400).json({
-      error: error.message || 'Could not send verification code.'
+    return res.status(500).json({
+      error: 'Could not check registration invitation.'
     });
   }
 });
 
-// VERIFY REGISTRATION CODE
-app.post('/api/verify-registration-otp', authLimiter, async (req, res) => {
-  try {
-    const phone = normalisePhone(req.body.phone);
+// ========================================
+// CREATE ACCOUNT — NO SIGNUP OTP
+// ========================================
 
-    if (!validPhone(phone)) {
-      return res.status(400).json({
-        error: 'Enter a valid WhatsApp number.'
-      });
-    }
-
-    await verifyRegistrationOtp(phone, req.body.otp);
-
-    res.json({
-      ok: true,
-      message: 'WhatsApp number verified.'
-    });
-
-  } catch (error) {
-    res.status(400).json({
-      error: error.message || 'Verification failed.'
-    });
-  }
-});
-
-// CREATE ACCOUNT
 app.post('/api/register', authLimiter, async (req, res) => {
   try {
     const phone = normalisePhone(req.body.phone);
@@ -284,21 +267,30 @@ app.post('/api/register', authLimiter, async (req, res) => {
       password: req.body.password
     });
 
-    res.cookie('ft_session', makeSession(player), cookieOptions());
+    res.cookie(
+      'ft_session',
+      makeSession(player),
+      cookieOptions()
+    );
 
-    res.json({
+    return res.json({
       ok: true,
       player: publicPlayer(player)
     });
 
   } catch (error) {
-    res.status(400).json({
+    console.error('Registration error:', error.message);
+
+    return res.status(400).json({
       error: error.message || 'Could not register.'
     });
   }
 });
 
+// ========================================
 // LOGIN
+// ========================================
+
 app.post('/api/login', authLimiter, async (req, res) => {
   try {
     const phone = normalisePhone(req.body.phone);
@@ -320,31 +312,45 @@ app.post('/api/login', authLimiter, async (req, res) => {
       });
     }
 
-    res.cookie('ft_session', makeSession(player), cookieOptions());
+    res.cookie(
+      'ft_session',
+      makeSession(player),
+      cookieOptions()
+    );
 
-    res.json({
+    return res.json({
       ok: true,
       player: publicPlayer(player)
     });
 
   } catch (error) {
-    res.status(500).json({
+    console.error('Login error:', error);
+
+    return res.status(500).json({
       error: 'Login failed. Please try again.'
     });
   }
 });
 
+// ========================================
 // LOGOUT
-app.post('/api/logout', (_req, res) => {
-  res.clearCookie('ft_session', {
-    ...cookieOptions(),
-    maxAge: undefined
-  });
+// ========================================
 
-  res.json({ ok: true });
+app.post('/api/logout', (_req, res) => {
+  const options = cookieOptions();
+  delete options.maxAge;
+
+  res.clearCookie('ft_session', options);
+
+  res.json({
+    ok: true
+  });
 });
 
+// ========================================
 // CURRENT PLAYER
+// ========================================
+
 app.get('/api/me', requireLogin, (req, res) => {
   res.json({
     player: publicPlayer(req.player),
@@ -352,7 +358,10 @@ app.get('/api/me', requireLogin, (req, res) => {
   });
 });
 
-// REQUEST PASSWORD RESET CODE
+// ========================================
+// PASSWORD RECOVERY
+// ========================================
+
 app.post('/api/forgot-password', otpLimiter, async (req, res) => {
   const phone = normalisePhone(req.body.phone);
 
@@ -362,31 +371,36 @@ app.post('/api/forgot-password', otpLimiter, async (req, res) => {
     });
   }
 
-  const otp = await createOtp(phone);
+  try {
+    const otp = await createOtp(phone);
 
-  if (otp) {
-    try {
+    if (otp) {
       await sendWhatsAppText(
         phone,
-        `🔐 FOUNDING TITAN password reset\n\nYour one-time code is: ${otp}\n\nIt expires in 5 minutes. Never share this code with anyone.`
+        `🔐 FOUNDING TITAN — PASSWORD RECOVERY\n\n` +
+        `Your one-time code is: ${otp}\n\n` +
+        `It expires in 5 minutes. Never share this code.`
       );
-
-    } catch (error) {
-      console.error('OTP delivery failed:', error.message);
-
-      return res.status(503).json({
-        error: 'The bot is not connected right now. Try again later.'
-      });
     }
-  }
 
-  res.json({
-    ok: true,
-    message: 'If that number has an account, a one-time code has been sent to it on WhatsApp.'
-  });
+    return res.json({
+      ok: true,
+      message: 'If that number has an account, a recovery code has been sent.'
+    });
+
+  } catch (error) {
+    console.error('Password recovery error:', error.message);
+
+    return res.status(503).json({
+      error: 'Recovery service is temporarily unavailable. Try again later.'
+    });
+  }
 });
 
+// ========================================
 // RESET PASSWORD
+// ========================================
+
 app.post('/api/reset-password', authLimiter, async (req, res) => {
   const phone = normalisePhone(req.body.phone);
 
@@ -403,125 +417,194 @@ app.post('/api/reset-password', authLimiter, async (req, res) => {
       req.body.newPassword
     );
 
-    res.json({
+    return res.json({
       ok: true,
       message: 'Password updated. You can now log in.'
     });
 
   } catch (error) {
-    res.status(400).json({
+    return res.status(400).json({
       error: error.message || 'Password reset failed.'
     });
   }
 });
 
+// ========================================
 // WORLD INFORMATION
-app.get('/api/world', requireLogin, (req, res) => {
-  const player = req.player;
-  const index = wallOrder.indexOf(player.wall);
-  const nextWall = wallOrder[index + 1] || null;
+// ========================================
 
-  const owner = isOwner(player.phone);
-  const cost = nextWall ? migrationCosts[nextWall] : null;
+app.get('/api/world', requireLogin, (req, res) => {
+  const player = getPlayer(req.player.phone);
+
+  const index = wallOrder.indexOf(player.wall);
+
+  const nextWall =
+    index >= 0 && index < wallOrder.length - 1
+      ? wallOrder[index + 1]
+      : null;
+
+  const founder = isOwner(player.phone);
+
+  const cost = nextWall
+    ? (founder ? 0 : migrationCosts[nextWall])
+    : null;
 
   res.json({
     player: publicPlayer(player),
+
     walls: wallProfiles,
+
     nextWall,
-    migrationCost: nextWall ? (owner ? 0 : cost) : null,
-    reputationRequired: nextWall
-      ? migrationReputation[nextWall]
-      : null,
+
+    migrationCost: cost,
+
     migrationAvailable: Boolean(
-      nextWall && (owner || player.gold >= cost)
+      nextWall &&
+      (founder || player.gold >= cost)
     ),
+
     demo: config.demoMode
   });
 });
 
-// MIGRATE TO THE NEXT WALL — MONEY ONLY
+// ========================================
+// MIGRATION — MONEY ONLY
+// ========================================
+
 app.post('/api/migrate', requireLogin, (req, res) => {
-  const player = getPlayer(req.player.phone);
-  const index = wallOrder.indexOf(player.wall);
-  const nextWall = wallOrder[index + 1];
+  try {
+    const phone = req.player.phone;
 
-  if (!nextWall) {
-    return res.status(400).json({
-      error: 'You already live in Wall Sina.'
-    });
-  }
+    const migrate = db.transaction(() => {
+      const player = getPlayer(phone);
 
-  const owner = isOwner(player.phone);
-  const cost = owner ? 0 : migrationCosts[nextWall];
+      if (!player) {
+        throw new Error('Personnel file not found.');
+      }
 
-  if (player.gold < cost) {
-    return res.status(400).json({
-      error: `Migration requires ${cost.toLocaleString()} Gold.`
-    });
-  }
+      const index = wallOrder.indexOf(player.wall);
 
-  const district = nextWall === 'Wall Rose'
-    ? 'Trost District'
-    : 'Stohess District';
+      if (index < 0) {
+        throw new Error('Your current territory is invalid.');
+      }
 
-  const migrate = db.transaction(() => {
-    db.prepare(`
-      UPDATE players
-      SET
-        gold = gold - ?,
-        wall = ?,
-        district = ?,
-        danger = ?
-      WHERE phone = ?
-    `).run(
-      cost,
-      nextWall,
-      district,
-      wallProfiles[nextWall]?.titanRisk || 'Moderate',
-      player.phone
-    );
+      if (index >= wallOrder.length - 1) {
+        throw new Error('You already live in Wall Sina.');
+      }
 
-    if (cost > 0) {
+      const nextWall = wallOrder[index + 1];
+      const founder = isOwner(phone);
+
+      const cost = founder
+        ? 0
+        : migrationCosts[nextWall];
+
+      if (!Number.isFinite(cost) || cost < 0) {
+        throw new Error('Migration fee is not configured.');
+      }
+
+      if (player.gold < cost) {
+        throw new Error(
+          `Migration requires ${cost.toLocaleString()} Gold.`
+        );
+      }
+
+      const district = nextWall === 'Wall Rose'
+        ? 'Trost District'
+        : 'Stohess District';
+
+      const danger =
+        wallProfiles[nextWall]?.titanRisk || 'Moderate';
+
       db.prepare(`
-        INSERT INTO transactions (phone, kind, amount, note)
-        VALUES (?, ?, ?, ?)
+        UPDATE players
+        SET
+          gold = gold - ?,
+          wall = ?,
+          district = ?,
+          danger = ?,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE phone = ?
       `).run(
-        player.phone,
-        'migration',
-        -cost,
-        `Migrated to ${nextWall}`
+        cost,
+        nextWall,
+        district,
+        danger,
+        phone
       );
-    }
-  });
 
-  migrate();
+      if (cost > 0) {
+        logTransaction(
+          phone,
+          'migration',
+          -cost,
+          `Migrated to ${nextWall}`
+        );
+      }
 
-  res.json({
-    ok: true,
-    player: publicPlayer(getPlayer(player.phone))
-  });
+      return {
+        nextWall,
+        district,
+        cost,
+        founder
+      };
+    });
+
+    const result = migrate();
+
+    return res.json({
+      ok: true,
+      message: 'Migration approved.',
+      destination: result.nextWall,
+      district: result.district,
+      cost: result.cost,
+      founderPrivilege: result.founder,
+      player: publicPlayer(getPlayer(phone))
+    });
+
+  } catch (error) {
+    return res.status(400).json({
+      error: error.message || 'Migration failed.'
+    });
+  }
 });
 
-// WEBSITE PAGES — FALLBACK FOR RENDER
+// ========================================
+// WEBSITE PAGES
+// ========================================
+
 app.get('/register', (_req, res) => {
-  res.sendFile(new URL('../public/register.html', import.meta.url).pathname);
+  sendPage(res, 'register.html');
 });
 
 app.get('/login', (_req, res) => {
-  res.sendFile(new URL('../public/index.html', import.meta.url).pathname);
+  sendPage(res, 'index.html');
 });
 
 app.get('/dashboard', (_req, res) => {
-  res.sendFile(new URL('../public/dashboard.html', import.meta.url).pathname);
+  sendPage(res, 'dashboard.html');
 });
 
+// Unknown API routes should return JSON.
+app.use('/api', (_req, res) => {
+  res.status(404).json({
+    error: 'API endpoint not found.'
+  });
+});
+
+// Frontend fallback.
 app.get('*', (_req, res) => {
-  res.sendFile(new URL('../public/index.html', import.meta.url).pathname);
+  sendPage(res, 'index.html');
 });
 
+// ========================================
 // START SERVER
+// ========================================
+
 app.listen(config.port, '0.0.0.0', () => {
-  console.log(`FOUNDING TITAN API listening on ${config.port}`);
+  console.log(
+    `FOUNDING TITAN API listening on port ${config.port}`
+  );
 });
 
 startBot().catch(error => {
