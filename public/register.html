@@ -1,1 +1,142 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171611"><title>Enlist | FOUNDING TITAN</title><link rel="stylesheet" href="/style.css"></head><body><div class="grain"></div><div class="shell"><header class="top"><a class="brandlock" href="/"><span class="brand">FOUNDING <b>TITAN</b></span><span class="tag">PARADIS PERSONNEL ENLISTMENT</span></a><span class="pill">DEMO</span></header><section class="hero"><div class="eyebrow">YOUR STORY BEGINS HERE</div><h1>ENLIST IN<br><em>PARADIS.</em></h1><p>Your WhatsApp number is bound to this private invitation. Choose a display name and create a password for your personnel account.</p></section><section class="panel" style="max-width:580px"><form id="registerForm"><div class="field"><label>WHATSAPP NUMBER</label><input id="phone" name="phone" readonly required></div><div class="field"><label>DISPLAY NAME</label><input name="displayName" minlength="2" maxlength="24" placeholder="Your name in this world" required></div><div class="field"><label>CREATE PASSWORD</label><input name="password" type="password" minlength="8" placeholder="At least 8 characters" required></div><div class="field"><label>CONFIRM PASSWORD</label><input name="confirmPassword" type="password" minlength="8" placeholder="Repeat password" required></div><button>COMPLETE ENLISTMENT</button></form><div id="registerMsg" class="message"></div><p class="muted">Your starting territory is assigned randomly. You cannot choose your wall. This is a demo and progress may be reset.</p></section><footer class="footer">FOUNDING TITAN • PARADIS • DEMO WORLD</footer></div><script src="/register.js"></script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171611">
+  <title>Enlist | FOUNDING TITAN</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+<div class="grain"></div>
+
+<div class="shell">
+
+  <header class="top">
+    <a class="brandlock" href="/">
+      <span class="brand">FOUNDING <b>TITAN</b></span>
+      <span class="tag">PARADIS PERSONNEL ENLISTMENT</span>
+    </a>
+    <span class="pill">DEMO</span>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">YOUR STORY BEGINS HERE</div>
+    <h1>ENLIST IN<br><em>PARADIS.</em></h1>
+    <p>
+      Join humanity's last sanctuary.
+      Verify your WhatsApp number and establish
+      your personnel identity.
+    </p>
+  </section>
+
+  <section class="panel" style="max-width:580px">
+
+    <!-- PUBLIC REGISTRATION -->
+    <div id="phoneSection">
+
+      <div class="field">
+        <label>WHATSAPP NUMBER</label>
+        <input
+          id="phone"
+          type="tel"
+          placeholder="Country code + number"
+          autocomplete="tel"
+          required
+        >
+      </div>
+
+      <button type="button" id="sendOtpBtn">
+        SEND VERIFICATION CODE
+      </button>
+
+    </div>
+
+    <!-- OTP VERIFICATION -->
+    <div id="otpSection" class="hidden">
+
+      <div class="field">
+        <label>WHATSAPP VERIFICATION CODE</label>
+        <input
+          id="otp"
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          placeholder="Enter 6-digit code"
+        >
+      </div>
+
+      <button type="button" id="verifyOtpBtn">
+        VERIFY NUMBER
+      </button>
+
+    </div>
+
+    <!-- ACCOUNT CREATION -->
+    <form id="registerForm" class="hidden">
+
+      <div class="field">
+        <label>WHATSAPP NUMBER</label>
+        <input id="verifiedPhone" name="phone" readonly required>
+      </div>
+
+      <div class="field">
+        <label>DISPLAY NAME</label>
+        <input
+          name="displayName"
+          minlength="2"
+          maxlength="24"
+          placeholder="Your name in this world"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label>CREATE PASSWORD</label>
+        <input
+          name="password"
+          type="password"
+          minlength="8"
+          placeholder="At least 8 characters"
+          required
+        >
+      </div>
+
+      <div class="field">
+        <label>CONFIRM PASSWORD</label>
+        <input
+          name="confirmPassword"
+          type="password"
+          minlength="8"
+          placeholder="Repeat password"
+          required
+        >
+      </div>
+
+      <button type="submit">
+        COMPLETE ENLISTMENT
+      </button>
+
+    </form>
+
+    <div id="registerMsg" class="message"></div>
+
+    <p class="muted">
+      Your starting territory is assigned randomly.
+      You cannot choose your wall.
+      This is a demo and progress may be reset.
+    </p>
+
+  </section>
+
+  <footer class="footer">
+    FOUNDING TITAN • PARADIS • DEMO WORLD
+  </footer>
+
+</div>
+
+<script src="/register.js"></script>
+</body>
+</html>
