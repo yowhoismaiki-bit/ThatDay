@@ -1,112 +1,224 @@
 
-// FOUNDING TITAN — PERSONNEL DASHBOARD
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111510">
+  <title>Personnel Command | FOUNDING TITAN</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
 
-// Replace with your actual Render backend URL before deployment.
-const API_BASE = 'https://YOUR-RENDER-SERVICE.onrender.com';
+<body class="command-body">
 
-const $ = id => document.getElementById(id);
+  <!-- MENU DRAWER -->
+  <div id="menuOverlay" class="menu-overlay"></div>
 
-async function api(endpoint, options = {}) {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    }
-  });
+  <aside id="sideMenu" class="side-menu">
+    <div class="menu-heading">
+      <div>
+        <div class="brand">FOUNDING <span>TITAN</span></div>
+        <small>PARADIS PERSONNEL NETWORK</small>
+      </div>
+      <button id="closeMenu" class="menu-close">×</button>
+    </div>
 
-  const data = await response.json();
+    <div class="menu-section">PERSONNEL</div>
 
-  if (!response.ok) {
-    throw new Error(data.error || 'Request failed.');
-  }
+    <button class="menu-item active" data-section="personal">
+      <span class="icon-slot">[ICON]</span>
+      Personal Files
+    </button>
 
-  return data;
-}
+    <button class="menu-item" data-section="marketplace">
+      <span class="icon-slot">[ICON]</span>
+      Marketplace
+      <small>SOON</small>
+    </button>
 
-// LOAD PERSONNEL INFORMATION
-async function load() {
-  try {
-    const data = await api('/api/world');
-    const player = data.player;
+    <button class="menu-item" data-section="cards">
+      <span class="icon-slot">[ICON]</span>
+      Cards
+      <small>SOON</small>
+    </button>
 
-    $('welcome').textContent = `Welcome, ${player.name}.`;
-    $('pid').textContent = player.id || 'Pending';
-    $('gold').textContent = Number(player.gold).toLocaleString();
-    $('bank').textContent = Number(player.bank).toLocaleString();
-    $('level').textContent = player.level;
-    $('survival').textContent = `${player.survival}/100`;
-    $('rep').textContent = player.reputation;
-    $('district').textContent = player.district;
-    $('wall').textContent = player.wall;
+    <div class="menu-section">PARADIS COMMAND</div>
 
-    const migrationButton = $('migrate');
+    <button class="menu-item" data-section="regiments">
+      <span class="icon-slot">[ICON]</span>
+      Regiments
+    </button>
 
-    if (data.nextWall) {
-      $('migrationInfo').textContent =
-        `Next destination: ${data.nextWall} • Migration fee: ${Number(data.migrationCost).toLocaleString()} Gold.`;
+    <button class="menu-item" data-section="leaderboards">
+      <span class="icon-slot">[ICON]</span>
+      Leaderboards
+    </button>
 
-      migrationButton.classList.toggle(
-        'hidden',
-        !data.migrationAvailable
-      );
+    <button class="menu-item" data-section="walls">
+      <span class="icon-slot">[ICON]</span>
+      The Walls
+    </button>
 
-      migrationButton.disabled = !data.migrationAvailable;
-    } else {
-      $('migrationInfo').textContent =
-        'You have reached Wall Sina, the innermost territory.';
-      migrationButton.classList.add('hidden');
-    }
+    <div class="menu-section">ACCOUNT</div>
 
-  } catch (error) {
-    console.error('Dashboard loading failed:', error);
-    location.href = '/index.html';
-  }
-}
+    <button class="menu-item" data-section="settings">
+      <span class="icon-slot">[ICON]</span>
+      Settings
+    </button>
 
-// MIGRATE
-$('migrate').addEventListener('click', async () => {
-  const button = $('migrate');
-  const message = $('migrationMsg');
+    <div class="menu-bottom">
+      <div class="online-indicator">
+        <span></span> PERSONNEL NETWORK ONLINE
+      </div>
+      <button id="menuLogout" class="secondary">LOG OUT</button>
+    </div>
+  </aside>
 
-  button.disabled = true;
-  message.textContent = 'Processing migration request...';
+  <div class="shell">
 
-  try {
-    await api('/api/migrate', {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
+    <!-- TOP BAR -->
+    <header class="top command-top">
+      <div class="top-left">
+        <button id="openMenu" class="menu-toggle">☰</button>
+        <div>
+          <div class="brand">FOUNDING <span>TITAN</span></div>
+          <div class="tag">PERSONNEL COMMAND</div>
+        </div>
+      </div>
 
-    message.textContent =
-      'Migration approved. Welcome to your new territory.';
+      <div class="top-status">
+        <span class="status-dot"></span>
+        PARADIS NETWORK
+      </div>
 
-    await load();
+      <button id="logout" class="secondary logout-button">LOG OUT</button>
+    </header>
 
-  } catch (error) {
-    message.textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
-});
+    <!-- PERSONAL FILES -->
+    <main id="personal" class="dashboard-section">
 
-// LOGOUT
-$('logout').addEventListener('click', async () => {
-  const button = $('logout');
-  button.disabled = true;
+      <section class="profile-cover">
+        <div class="cover-placeholder">
+          <span>[ COVER IMAGE SLOT ]</span>
+        </div>
 
-  try {
-    await api('/api/logout', {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-  } catch (error) {
-    console.error('Logout error:', error);
-  }
+        <div class="profile-avatar">
+          <span>[ AVATAR ]</span>
+        </div>
 
-  location.href = '/index.html';
-});
+        <div class="profile-heading">
+          <div class="eyebrow">ACTIVE PERSONNEL RECORD</div>
+          <h1 id="welcome">Welcome, survivor.</h1>
+          <div class="personnel-number">
+            PERSONNEL ID: <strong id="pid">—</strong>
+          </div>
+        </div>
+      </section>
 
-// INITIALIZE
-load();
+      <section class="command-panel">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">PERSONAL RECORD</div>
+            <h2>Personnel Overview</h2>
+          </div>
+          <span class="record-status">ACTIVE</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <small>GOLD WALLET</small>
+            <strong id="gold">—</strong>
+          </div>
+          <div class="stat">
+            <small>BANK</small>
+            <strong id="bank">—</strong>
+          </div>
+          <div class="stat">
+            <small>LEVEL</small>
+            <strong id="level">—</strong>
+          </div>
+          <div class="stat">
+            <small>SURVIVAL</small>
+            <strong id="survival">—</strong>
+          </div>
+          <div class="stat">
+            <small>REPUTATION</small>
+            <strong id="rep">—</strong>
+          </div>
+          <div class="stat">
+            <small>TITAN KILLS</small>
+            <strong id="titanKills">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="command-panel territory-panel">
+        <div class="eyebrow">CURRENT TERRITORY</div>
+        <h2 id="district">—</h2>
+        <p id="wall" class="territory-wall">—</p>
+        <div class="territory-divider"></div>
+        <div class="eyebrow">MIGRATION OFFICE</div>
+        <p id="migrationInfo" class="muted">Loading territory information...</p>
+        <button id="migrate" class="hidden">APPLY FOR MIGRATION</button>
+        <div id="migrationMsg" class="message"></div>
+      </section>
+
+      <section class="command-panel">
+        <div class="eyebrow">PERSONNEL SERVICES</div>
+        <h2>Personal Files</h2>
+
+        <div class="service-grid">
+          <div class="service-card">
+            <div class="service-art">[ IMAGE SLOT ]</div>
+            <h3>Profile Management</h3>
+            <p>Update your display name, avatar and cover image.</p>
+            <span>COMING NEXT</span>
+          </div>
+
+          <div class="service-card">
+            <div class="service-art">[ IMAGE SLOT ]</div>
+            <h3>Inventory</h3>
+            <p>Review equipment, supplies and collected resources.</p>
+            <span>COMING NEXT</span>
+          </div>
+
+          <div class="service-card">
+            <div class="service-art">[ IMAGE SLOT ]</div>
+            <h3>Employment</h3>
+            <p>View your occupation, salary and work history.</p>
+            <span>COMING NEXT</span>
+          </div>
+
+          <div class="service-card">
+            <div class="service-art">[ IMAGE SLOT ]</div>
+            <h3>Financial Records</h3>
+            <p>Review transactions, debts and territory expenses.</p>
+            <span>COMING NEXT</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- OTHER SECTIONS -->
+    <main id="otherSection" class="dashboard-section hidden">
+
+      <section class="command-panel section-placeholder">
+        <div class="eyebrow" id="sectionEyebrow">PARADIS NETWORK</div>
+        <h1 id="sectionTitle">Section</h1>
+        <p id="sectionDescription">Section information will appear here.</p>
+        <div class="placeholder-art">[ SECTION ARTWORK SLOT ]</div>
+        <span class="coming-soon">SYSTEM UNDER DEVELOPMENT</span>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      FOUNDING TITAN • HUMANITY'S LAST SANCTUARY
+    </footer>
+
+  </div>
+
+  <script src="/dashboard.js"></script>
+</body>
+</html>
