@@ -1,11 +1,17 @@
+
 {
   "name": "founding-titan-demo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "PARADIS demo life-simulator with a WhatsApp bot and linked web account",
-  "scripts": {"start": "node src/index.js", "dev": "node --watch src/index.js"},
-  "engines": {"node": ">=20"},
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@whiskeysockets/baileys": "7.0.0-rc13",
     "bcryptjs": "^2.4.3",
