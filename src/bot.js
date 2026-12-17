@@ -9,11 +9,12 @@ import pino from 'pino';
 
 import { config } from './config.js';
 import { db, getPlayer, logTransaction } from './database.js';
-import { makeRegistrationLink } from './auth.js';
-import { migrationCosts, migrationReputation, wallOrder } from './world.js';
+import { makeRegistrationLink, isOwner } from './auth.js';
+import { migrationCosts, wallOrder } from './world.js';
 
 let sock;
 let pairingRequested = false;
+let reconnectTimer;
 
 const logger = pino({ level: 'silent' });
 
@@ -21,7 +22,7 @@ const numberFromJid = jid =>
   (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
 
 const money = n =>
-  `${Number(n).toLocaleString('en-US')} Gold`;
+  `${Number(n || 0).toLocaleString('en-US')} Gold`;
 
 export async function sendWhatsAppText(phone, message) {
   if (!sock) throw new Error('WhatsApp bot is not connected yet.');
@@ -59,6 +60,8 @@ Use .help for this menu.`;
 }
 
 async function handleMessage(message) {
+  if (message.key.fromMe) return;
+
   const jid = message.key.remoteJid;
 
   if (!jid || jid === 'status@broadcast') return;
@@ -185,6 +188,7 @@ async function handleMessage(message) {
     return reply(
       `╔══ PERSONNEL FILE ══╗\n` +
       `Name: ${player.display_name}\n` +
+      `Status: ${isOwner(phone) ? 'FOUNDER' : 'SURVIVOR'}\n` +
       `ID: ${player.personnel_id}\n` +
       `Territory: ${player.district}\n` +
       `Wall: ${player.wall}\n` +
@@ -194,6 +198,7 @@ async function handleMessage(message) {
       `XP: ${player.xp}\n` +
       `Survival: ${player.survival}/100\n` +
       `Reputation: ${player.reputation}\n` +
+      `Titan Kills: ${player.titan_kills || 0}\n` +
       `╚══════════════════╝`
     );
   }
@@ -215,29 +220,27 @@ async function handleMessage(message) {
 
     const index = wallOrder.indexOf(player.wall);
 
+    if (index < 0) {
+      return reply('Your current territory is invalid. Contact administration.');
+    }
+
     if (index >= wallOrder.length - 1) {
       return reply(
-        'You already live within Wall Sina. There is no safer wall in this demo.'
+        '🏰 You already live within Wall Sina. There is no safer wall in this demo.'
       );
     }
 
     const nextWall = wallOrder[index + 1];
-    const cost = migrationCosts[nextWall];
-    const repRequired = migrationReputation[nextWall];
+    const founder = isOwner(phone);
+    const cost = founder ? 0 : migrationCosts[nextWall];
 
-    if (
-      player.gold < cost ||
-      player.survival < 60 ||
-      player.reputation < repRequired
-    ) {
+    if (player.gold < cost) {
       return reply(
-        `🚚 MIGRATION OFFICE\n` +
-        `Next destination: ${nextWall}\n` +
-        `Fee: ${money(cost)}\n` +
-        `Your wallet: ${money(player.gold)}\n` +
-        `Survival required: 60/100 (you have ${player.survival}).\n` +
-        `Reputation required: ${repRequired} (you have ${player.reputation}).\n` +
-        `Improve your record before applying.`
+        `🚚 MIGRATION OFFICE\n\n` +
+        `Destination: ${nextWall}\n` +
+        `Migration fee: ${money(cost)}\n` +
+        `Your wallet: ${money(player.gold)}\n\n` +
+        `You need more Gold to migrate.`
       );
     }
 
@@ -246,21 +249,43 @@ async function handleMessage(message) {
         ? 'Trost District'
         : 'Stohess District';
 
-    db.prepare(
-      'UPDATE players SET gold = gold - ?, wall = ?, district = ?, reputation = reputation + 10 WHERE phone = ?'
-    ).run(cost, nextWall, district, phone);
+    const migrateTransaction = db.transaction(() => {
+      const current = getPlayer(phone);
 
-    logTransaction(
-      phone,
-      'migration',
-      -cost,
-      `Migrated to ${nextWall}`
-    );
+      if (!current || current.gold < cost) {
+        throw new Error('Insufficient Gold for migration.');
+      }
+
+      db.prepare(`
+        UPDATE players
+        SET gold = gold - ?,
+            wall = ?,
+            district = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE phone = ?
+      `).run(cost, nextWall, district, phone);
+
+      if (cost > 0) {
+        logTransaction(
+          phone,
+          'migration',
+          -cost,
+          `Migrated to ${nextWall}`
+        );
+      }
+    });
+
+    try {
+      migrateTransaction();
+    } catch (error) {
+      return reply(error.message);
+    }
 
     return reply(
-      `🎖️ MIGRATION APPROVED!\n` +
-      `You have moved to ${district}, ${nextWall}.\n` +
-      `Paid: ${money(cost)}.\n` +
+      `🎖️ MIGRATION APPROVED!\n\n` +
+      `Destination: ${district}, ${nextWall}\n` +
+      `Paid: ${money(cost)}\n\n` +
+      `${founder ? 'FOUNDER PRIVILEGE: FREE MIGRATION.\n\n' : ''}` +
       `Your new life begins.`
     );
   }
@@ -519,6 +544,8 @@ async function handleMessage(message) {
 
 // START WHATSAPP BOT
 export async function startBot() {
+  if (sock) return sock;
+
   fs.mkdirSync(config.authDir, { recursive: true });
 
   const { state, saveCreds } =
@@ -557,11 +584,7 @@ export async function startBot() {
 
       } catch (error) {
         pairingRequested = false;
-
-        console.error(
-          'Could not create pairing code:',
-          error.message
-        );
+        console.error('Could not create pairing code:', error.message);
       }
     }
 
@@ -574,9 +597,16 @@ export async function startBot() {
 
       console.log('WhatsApp connection closed:', status);
 
-      if (status !== DisconnectReason.loggedOut) {
-        setTimeout(startBot, 5000);
-      } else {
+      sock = null;
+
+      if (status !== DisconnectReason.loggedOut && !reconnectTimer) {
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          startBot().catch(error => {
+            console.error('Bot reconnect failed:', error);
+          });
+        }, 5000);
+      } else if (status === DisconnectReason.loggedOut) {
         console.error(
           'WhatsApp logged out. Clear the auth directory and pair again.'
         );
