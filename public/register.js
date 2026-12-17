@@ -1,8 +1,10 @@
+
 const $ = id => document.getElementById(id);
 
 const token = new URLSearchParams(location.search).get('token');
 
 let verified = false;
+let currentPhone = '';
 
 async function post(url, body) {
   const response = await fetch(url, {
@@ -24,12 +26,11 @@ function showMessage(message) {
   $('registerMsg').textContent = message;
 }
 
-// SHOW ACCOUNT CREATION
 function showAccountForm(phone) {
   verified = true;
+  currentPhone = phone;
 
   $('verifiedPhone').value = phone;
-
   $('phoneSection').classList.add('hidden');
   $('otpSection').classList.add('hidden');
   $('registerForm').classList.remove('hidden');
@@ -37,66 +38,95 @@ function showAccountForm(phone) {
   showMessage('WhatsApp verified. Complete your personnel file.');
 }
 
-// CHECK FOR BOT INVITATION OR PUBLIC REGISTRATION
-(async () => {
-  if (token) {
-    try {
-      const response = await fetch(
-        `/api/registration/${encodeURIComponent(token)}`
-      );
+function showPhoneForm() {
+  verified = false;
+  currentPhone = '';
 
-      const data = await response.json();
+  $('phoneSection').classList.remove('hidden');
+  $('otpSection').classList.add('hidden');
+  $('registerForm').classList.add('hidden');
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Invalid invitation.');
-      }
+  $('otp').value = '';
 
-      $('phone').value = data.phone;
-      $('phone').readOnly = true;
+  showMessage('Enter your WhatsApp number to begin enlistment.');
+}
 
-      showAccountForm(data.phone);
+function validPhone(phone) {
+  return /^\d{8,15}$/.test(phone);
+}
 
-    } catch (error) {
-      showMessage(error.message);
-      $('phoneSection').classList.add('hidden');
-      $('otpSection').classList.add('hidden');
-      $('registerForm').classList.add('hidden');
-    }
-  }
-})();
-
-// SEND WHATSAPP VERIFICATION CODE
-$('sendOtpBtn').addEventListener('click', async () => {
-  const phone = $('phone').value.trim();
-
-  if (!phone) {
-    showMessage('Enter your WhatsApp number with country code.');
+// CHECK FOR PRIVATE BOT INVITATION
+async function checkInvitation() {
+  if (!token) {
+    showPhoneForm();
     return;
   }
 
-  $('sendOtpBtn').disabled = true;
-  showMessage('Sending verification code...');
+  try {
+    showMessage('Verifying your personnel invitation...');
+
+    const response = await fetch(
+      `/api/registration/${encodeURIComponent(token)}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Invalid invitation.');
+    }
+
+    $('phone').value = data.phone;
+    $('phone').readOnly = true;
+
+    showAccountForm(data.phone);
+
+  } catch (error) {
+    $('phoneSection').classList.add('hidden');
+    $('otpSection').classList.add('hidden');
+    $('registerForm').classList.add('hidden');
+
+    showMessage(error.message);
+  }
+}
+
+// SEND OTP
+async function sendOtp() {
+  const phone = $('phone').value.trim().replace(/\D/g, '');
+
+  if (!validPhone(phone)) {
+    showMessage('Enter a valid WhatsApp number with country code.');
+    return;
+  }
+
+  const button = $('sendOtpBtn');
+  button.disabled = true;
+
+  showMessage('Sending your verification code...');
 
   try {
     const data = await post('/api/send-registration-otp', {
       phone
     });
 
+    currentPhone = phone;
+
     $('phoneSection').classList.add('hidden');
     $('otpSection').classList.remove('hidden');
 
-    showMessage(data.message);
+    showMessage(
+      data.message || 'Verification code sent to your WhatsApp.'
+    );
 
   } catch (error) {
     showMessage(error.message);
   } finally {
-    $('sendOtpBtn').disabled = false;
+    button.disabled = false;
   }
-});
+}
 
-// VERIFY WHATSAPP CODE
-$('verifyOtpBtn').addEventListener('click', async () => {
-  const phone = $('phone').value.trim();
+// VERIFY OTP
+async function verifyOtp() {
+  const phone = currentPhone;
   const otp = $('otp').value.trim();
 
   if (!/^\d{6}$/.test(otp)) {
@@ -104,11 +134,13 @@ $('verifyOtpBtn').addEventListener('click', async () => {
     return;
   }
 
-  $('verifyOtpBtn').disabled = true;
-  showMessage('Verifying your number...');
+  const button = $('verifyOtpBtn');
+  button.disabled = true;
+
+  showMessage('Verifying your WhatsApp number...');
 
   try {
-    const data = await post('/api/verify-registration-otp', {
+    await post('/api/verify-registration-otp', {
       phone,
       otp
     });
@@ -118,26 +150,34 @@ $('verifyOtpBtn').addEventListener('click', async () => {
   } catch (error) {
     showMessage(error.message);
   } finally {
-    $('verifyOtpBtn').disabled = false;
+    button.disabled = false;
   }
-});
+}
 
-// CREATE PERSONNEL ACCOUNT
-$('registerForm').addEventListener('submit', async event => {
+// CHANGE NUMBER
+function changeNumber() {
+  if (token) return;
+
+  showPhoneForm();
+}
+
+// CREATE ACCOUNT
+async function createAccount(event) {
   event.preventDefault();
 
-  if (!token && !verified) {
+  if (!token && (!verified || !currentPhone)) {
     showMessage('Verify your WhatsApp number first.');
     return;
   }
 
   const form = new FormData(event.target);
 
-  const password = form.get('password');
-  const confirmPassword = form.get('confirmPassword');
+  const displayName = String(form.get('displayName') || '').trim();
+  const password = String(form.get('password') || '');
+  const confirmPassword = String(form.get('confirmPassword') || '');
 
-  if (password !== confirmPassword) {
-    showMessage('Passwords do not match.');
+  if (displayName.length < 2 || displayName.length > 24) {
+    showMessage('Name must contain between 2 and 24 characters.');
     return;
   }
 
@@ -146,16 +186,24 @@ $('registerForm').addEventListener('submit', async event => {
     return;
   }
 
-  showMessage('Creating personnel file...');
+  if (password !== confirmPassword) {
+    showMessage('Passwords do not match.');
+    return;
+  }
 
-  const submitButton = event.target.querySelector('button');
-  submitButton.disabled = true;
+  const button = event.target.querySelector('button');
+
+  button.disabled = true;
+
+  showMessage('Creating your personnel file...');
 
   try {
     await post('/api/register', {
       token: token || undefined,
-      phone: form.get('phone'),
-      displayName: form.get('displayName'),
+      phone: token
+        ? form.get('phone')
+        : currentPhone,
+      displayName,
       password
     });
 
@@ -165,6 +213,22 @@ $('registerForm').addEventListener('submit', async event => {
 
   } catch (error) {
     showMessage(error.message);
-    submitButton.disabled = false;
+    button.disabled = false;
   }
-});
+}
+
+// EVENTS
+$('sendOtpBtn').addEventListener('click', sendOtp);
+$('verifyOtpBtn').addEventListener('click', verifyOtp);
+$('registerForm').addEventListener('submit', createAccount);
+
+if ($('changeNumberBtn')) {
+  $('changeNumberBtn').addEventListener('click', changeNumber);
+}
+
+if ($('resendOtpBtn')) {
+  $('resendOtpBtn').addEventListener('click', sendOtp);
+}
+
+// START
+checkInvitation();
