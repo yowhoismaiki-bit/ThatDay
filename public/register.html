@@ -17,7 +17,7 @@
   <header class="top">
     <a class="brandlock" href="/">
       <span class="brand">FOUNDING <b>TITAN</b></span>
-      <span class="tag">PARADIS PERSONNEL ENLISTMENT</span>
+      <span class="tag">HUMANITY'S LAST SANCTUARY</span>
     </a>
     <span class="pill">DEMO</span>
   </header>
@@ -27,74 +27,27 @@
     <h1>ENLIST IN<br><em>PARADIS.</em></h1>
     <p>
       Join humanity's last sanctuary.
-      Verify your WhatsApp number and establish
-      your personnel identity.
+      Create your personnel identity and enter the world.
+      No verification code required.
     </p>
   </section>
 
   <section class="panel" style="max-width:580px">
 
-    <!-- PUBLIC REGISTRATION -->
-    <div id="phoneSection">
+    <form id="registerForm">
 
       <div class="field">
         <label>WHATSAPP NUMBER</label>
         <input
           id="phone"
+          name="phone"
           type="tel"
-          placeholder="Country code + number"
+          placeholder="e.g. 260971234567"
           autocomplete="tel"
           inputmode="numeric"
           required
         >
-      </div>
-
-      <button type="button" id="sendOtpBtn">
-        SEND VERIFICATION CODE
-      </button>
-
-    </div>
-
-    <!-- OTP VERIFICATION -->
-    <div id="otpSection" class="hidden">
-
-      <div class="field">
-        <label>WHATSAPP VERIFICATION CODE</label>
-        <input
-          id="otp"
-          type="text"
-          inputmode="numeric"
-          maxlength="6"
-          placeholder="Enter 6-digit code"
-          autocomplete="one-time-code"
-        >
-      </div>
-
-      <button type="button" id="verifyOtpBtn">
-        VERIFY NUMBER
-      </button>
-
-      <button type="button" class="secondary" id="resendOtpBtn">
-        RESEND CODE
-      </button>
-
-      <button type="button" class="secondary" id="changeNumberBtn">
-        CHANGE NUMBER
-      </button>
-
-    </div>
-
-    <!-- ACCOUNT CREATION -->
-    <form id="registerForm" class="hidden">
-
-      <div class="field">
-        <label>WHATSAPP NUMBER</label>
-        <input
-          id="verifiedPhone"
-          name="phone"
-          readonly
-          required
-        >
+        <small>Include your country code. No + sign, spaces or dashes.</small>
       </div>
 
       <div class="field">
@@ -139,6 +92,11 @@
     </form>
 
     <div id="registerMsg" class="message"></div>
+
+    <p class="muted">
+      Already enlisted?
+      <a href="/login" class="text-link">RETURN TO LOGIN</a>
+    </p>
 
     <p class="muted">
       Your starting territory is assigned randomly.
