@@ -1,4 +1,3 @@
-
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -36,7 +35,7 @@ export async function createPlayer({
     throw new Error('This WhatsApp number is already registered.');
   }
 
-  // Check whether the player has a valid invitation.
+  // Invitation tokens are optional.
   let invitation = null;
 
   if (token) {
@@ -51,22 +50,7 @@ export async function createPlayer({
       invitation.expires_at < Date.now() ||
       invitation.phone !== phone
     ) {
-      throw new Error('Registration link is invalid or expired. Ask the bot for a new one.');
-    }
-  } else {
-    // Otherwise require verified WhatsApp OTP.
-    const verification = db.prepare(`
-      SELECT * FROM registration_otps
-      WHERE phone = ?
-    `).get(phone);
-
-    if (
-      !verification ||
-      verification.verified !== 1 ||
-      verification.expires_at < Date.now() ||
-      verification.attempts >= 5
-    ) {
-      throw new Error('Verify your WhatsApp number before creating your account.');
+      throw new Error('Registration link is invalid or expired.');
     }
   }
 
@@ -85,7 +69,6 @@ export async function createPlayer({
   const { randomSpawn } = await import('./world.js');
   const spawn = randomSpawn();
 
-  // Create account and consume its verification in one transaction.
   const createAccount = db.transaction(() => {
     if (getPlayer(phone)) {
       throw new Error('This WhatsApp number is already registered.');
@@ -102,18 +85,6 @@ export async function createPlayer({
 
       if (result.changes !== 1) {
         throw new Error('Registration invitation is invalid or expired.');
-      }
-    } else {
-      const result = db.prepare(`
-        DELETE FROM registration_otps
-        WHERE phone = ?
-        AND verified = 1
-        AND expires_at >= ?
-        AND attempts < 5
-      `).run(phone, Date.now());
-
-      if (result.changes !== 1) {
-        throw new Error('WhatsApp verification expired. Please verify again.');
       }
     }
 
