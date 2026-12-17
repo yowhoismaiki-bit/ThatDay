@@ -1,9 +1,11 @@
+
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
 import { config } from './config.js';
 import { db, getPlayer } from './database.js';
+import { randomSpawn } from './world.js';
 
 export const hashToken = value =>
   crypto.createHash('sha256').update(value).digest('hex');
@@ -24,6 +26,14 @@ export function makeRegistrationLink(phone) {
   return `${config.publicUrl}/register?token=${token}`;
 }
 
+// CHECK WHETHER A NUMBER BELONGS TO THE FOUNDER
+export function isOwner(phone) {
+  const normalizedPhone = String(phone || '').replace(/\D/g, '');
+  const ownerNumber = String(config.ownerNumber || '').replace(/\D/g, '');
+
+  return Boolean(ownerNumber && normalizedPhone === ownerNumber);
+}
+
 // CREATE PLAYER ACCOUNT
 export async function createPlayer({
   phone,
@@ -31,6 +41,12 @@ export async function createPlayer({
   displayName,
   password
 }) {
+  phone = String(phone || '').replace(/\D/g, '');
+
+  if (!/^\d{8,15}$/.test(phone)) {
+    throw new Error('Enter a valid phone number with country code.');
+  }
+
   if (getPlayer(phone)) {
     throw new Error('This WhatsApp number is already registered.');
   }
@@ -66,8 +82,8 @@ export async function createPlayer({
 
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const { randomSpawn } = await import('./world.js');
-  const spawn = randomSpawn();
+  // Founder gets a special Wall Sina starting location.
+  const spawn = randomSpawn(phone);
 
   const createAccount = db.transaction(() => {
     if (getPlayer(phone)) {
@@ -89,8 +105,14 @@ export async function createPlayer({
     }
 
     const result = db.prepare(`
-      INSERT INTO players
-      (phone, password_hash, display_name, wall, district, danger)
+      INSERT INTO players (
+        phone,
+        password_hash,
+        display_name,
+        wall,
+        district,
+        danger
+      )
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(
       phone,
@@ -118,19 +140,27 @@ export async function createPlayer({
 
 // CHECK LOGIN PASSWORD
 export async function checkPassword(phone, password) {
+  phone = String(phone || '').replace(/\D/g, '');
+
   const player = getPlayer(phone);
 
   if (!player) return null;
 
-  return await bcrypt.compare(password, player.password_hash)
-    ? player
-    : null;
+  const valid = await bcrypt.compare(
+    String(password || ''),
+    player.password_hash
+  );
+
+  return valid ? player : null;
 }
 
 // CREATE LOGIN SESSION
 export function makeSession(player) {
   return jwt.sign(
-    { phone: player.phone, id: player.id },
+    {
+      phone: player.phone,
+      id: player.id
+    },
     config.jwtSecret,
     { expiresIn: '7d' }
   );
