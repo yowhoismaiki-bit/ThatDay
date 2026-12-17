@@ -5,11 +5,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#171611">
-  <title>Enlist | FOUNDING TITAN</title>
+  <meta name="description" content="Enlist in FOUNDING TITAN. Create your personnel identity and enter Paradis.">
+  <title>Personnel Enlistment | FOUNDING TITAN</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 
-<body>
+<body class="landing">
 <div class="grain"></div>
 
 <div class="shell">
@@ -19,7 +20,7 @@
       <span class="brand">FOUNDING <b>TITAN</b></span>
       <span class="tag">HUMANITY'S LAST SANCTUARY</span>
     </a>
-    <span class="pill">DEMO</span>
+    <span class="pill">PERSONNEL ENLISTMENT</span>
   </header>
 
   <section class="hero">
@@ -28,16 +29,21 @@
     <p>
       Join humanity's last sanctuary.
       Create your personnel identity and enter the world.
-      No verification code required.
+      No signup verification code required.
     </p>
   </section>
 
   <section class="panel" style="max-width:580px">
 
+    <div class="section-heading">
+      <span>01 / PERSONNEL REGISTRATION</span>
+      <h2>CREATE YOUR FILE.</h2>
+    </div>
+
     <form id="registerForm">
 
       <div class="field">
-        <label>WHATSAPP NUMBER</label>
+        <label for="phone">WHATSAPP NUMBER</label>
         <input
           id="phone"
           name="phone"
@@ -45,25 +51,30 @@
           placeholder="e.g. 260971234567"
           autocomplete="tel"
           inputmode="numeric"
+          minlength="8"
+          maxlength="15"
           required
         >
         <small>Include your country code. No + sign, spaces or dashes.</small>
       </div>
 
       <div class="field">
-        <label>DISPLAY NAME</label>
+        <label for="displayName">DISPLAY NAME</label>
         <input
+          id="displayName"
           name="displayName"
           minlength="2"
           maxlength="24"
           placeholder="Your name in this world"
+          autocomplete="nickname"
           required
         >
       </div>
 
       <div class="field">
-        <label>CREATE PASSWORD</label>
+        <label for="password">CREATE PASSWORD</label>
         <input
+          id="password"
           name="password"
           type="password"
           minlength="8"
@@ -74,8 +85,9 @@
       </div>
 
       <div class="field">
-        <label>CONFIRM PASSWORD</label>
+        <label for="confirmPassword">CONFIRM PASSWORD</label>
         <input
+          id="confirmPassword"
           name="confirmPassword"
           type="password"
           minlength="8"
@@ -85,17 +97,19 @@
         >
       </div>
 
-      <button type="submit">
+      <button type="submit" id="registerButton">
         COMPLETE ENLISTMENT
       </button>
 
     </form>
 
-    <div id="registerMsg" class="message"></div>
+    <div id="registerMsg" class="message" aria-live="polite"></div>
+
+    <div class="divider"></div>
 
     <p class="muted">
       Already enlisted?
-      <a href="/login" class="text-link">RETURN TO LOGIN</a>
+      <a href="/" class="text-link">RETURN TO LOGIN</a>
     </p>
 
     <p class="muted">
