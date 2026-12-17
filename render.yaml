@@ -1,32 +1,49 @@
+
 services:
   - type: web
     name: founding-titan
     runtime: node
     plan: starter
+
     buildCommand: npm install
     startCommand: npm start
+
     healthCheckPath: /health
+
     envVars:
       - key: NODE_ENV
         value: production
+
       - key: BOT_NAME
         value: FOUNDING TITAN
+
       - key: BOT_OWNER
         value: Maiki
+
       - key: OWNER_NUMBER
         value: "6283891139988"
+
       - key: BOT_PUBLIC_URL
         sync: false
+
+      - key: FRONTEND_URL
+        sync: false
+
       - key: PAIRING_NUMBER
         sync: false
+
       - key: JWT_SECRET
         generateValue: true
+
       - key: DATABASE_FILE
         value: /var/data/founding-titan.db
+
       - key: AUTH_DIR
         value: /var/data/auth_info
+
       - key: DEMO_MODE
         value: "true"
+
     disk:
       name: founding-titan-data
       mountPath: /var/data
