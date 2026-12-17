@@ -44,6 +44,7 @@
           type="tel"
           placeholder="Country code + number"
           autocomplete="tel"
+          inputmode="numeric"
           required
         >
       </div>
@@ -65,11 +66,20 @@
           inputmode="numeric"
           maxlength="6"
           placeholder="Enter 6-digit code"
+          autocomplete="one-time-code"
         >
       </div>
 
       <button type="button" id="verifyOtpBtn">
         VERIFY NUMBER
+      </button>
+
+      <button type="button" class="secondary" id="resendOtpBtn">
+        RESEND CODE
+      </button>
+
+      <button type="button" class="secondary" id="changeNumberBtn">
+        CHANGE NUMBER
       </button>
 
     </div>
@@ -79,7 +89,12 @@
 
       <div class="field">
         <label>WHATSAPP NUMBER</label>
-        <input id="verifiedPhone" name="phone" readonly required>
+        <input
+          id="verifiedPhone"
+          name="phone"
+          readonly
+          required
+        >
       </div>
 
       <div class="field">
@@ -100,6 +115,7 @@
           type="password"
           minlength="8"
           placeholder="At least 8 characters"
+          autocomplete="new-password"
           required
         >
       </div>
@@ -111,6 +127,7 @@
           type="password"
           minlength="8"
           placeholder="Repeat password"
+          autocomplete="new-password"
           required
         >
       </div>
@@ -133,6 +150,8 @@
 
   <footer class="footer">
     FOUNDING TITAN • PARADIS • DEMO WORLD
+    <br>
+    <a href="/" class="text-link">RETURN TO MAIN WEBSITE</a>
   </footer>
 
 </div>
