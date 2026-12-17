@@ -1,13 +1,20 @@
 
-const $ = id => document.getElementById(id);
+// FOUNDING TITAN — PERSONNEL ENLISTMENT
 
+// Replace with your actual Render backend URL before deployment.
+const API_BASE = 'https://YOUR-RENDER-SERVICE.onrender.com';
+
+const $ = id => document.getElementById(id);
 const token = new URLSearchParams(location.search).get('token');
 
-async function post(url, body) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+async function request(endpoint, options = {}) {
+  const response = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
   });
 
   const data = await response.json();
@@ -27,47 +34,28 @@ function validPhone(phone) {
   return /^\d{8,15}$/.test(phone);
 }
 
-// SHOW ACCOUNT FORM
-function showAccountForm(phone = '') {
-  $('phone').value = phone;
-  $('phoneSection').classList.remove('hidden');
-  $('otpSection').classList.add('hidden');
-  $('registerForm').classList.remove('hidden');
-
-  if (token) {
-    $('phone').readOnly = true;
-  }
-
-  showMessage('Complete your personnel file to enlist.');
-}
-
 // CHECK PRIVATE BOT INVITATION
 async function checkInvitation() {
   if (!token) {
-    showAccountForm();
+    showMessage('Complete your personnel file to enlist.');
     return;
   }
 
   try {
     showMessage('Verifying your personnel invitation...');
 
-    const response = await fetch(
-      `/api/registration/${encodeURIComponent(token)}`
+    const data = await request(
+      `/api/registration/${encodeURIComponent(token)}`,
+      { method: 'GET' }
     );
 
-    const data = await response.json();
+    $('phone').value = data.phone;
+    $('phone').readOnly = true;
 
-    if (!response.ok) {
-      throw new Error(data.error || 'Invalid invitation.');
-    }
-
-    showAccountForm(data.phone);
+    showMessage('Invitation verified. Complete your personnel file.');
 
   } catch (error) {
-    $('phoneSection').classList.add('hidden');
-    $('otpSection').classList.add('hidden');
     $('registerForm').classList.add('hidden');
-
     showMessage(error.message);
   }
 }
@@ -112,11 +100,14 @@ async function createAccount(event) {
   showMessage('Creating your personnel file...');
 
   try {
-    await post('/api/register', {
-      token: token || undefined,
-      phone,
-      displayName,
-      password
+    await request('/api/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        token: token || undefined,
+        phone,
+        displayName,
+        password
+      })
     });
 
     showMessage('Enlistment successful. Welcome to PARADIS.');
