@@ -18,7 +18,7 @@ services:
         value: FOUNDING TITAN
 
       - key: BOT_OWNER
-        value: Maiki
+        value: Founder
 
       - key: OWNER_NUMBER
         value: "6283891139988"
