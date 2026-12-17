@@ -1,3 +1,4 @@
+
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
@@ -9,7 +10,8 @@ import {
   createPlayer,
   checkPassword,
   makeSession,
-  readSession
+  readSession,
+  isOwner
 } from './auth.js';
 
 import {
@@ -20,21 +22,75 @@ import {
 } from './otp.js';
 
 import { sendWhatsAppText, startBot } from './bot.js';
-import { migrationCosts, migrationReputation, wallOrder } from './world.js';
+import {
+  migrationCosts,
+  migrationReputation,
+  wallOrder,
+  wallProfiles
+} from './world.js';
 
 const app = express();
 
 app.set('trust proxy', 1);
+
 app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
-app.use(express.static('public'));
+
+// NETLIFY FRONTEND CONNECTION
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.NETLIFY_URL,
+  'http://localhost:3000',
+  'http://127.0.0.1:3000'
+]
+  .filter(Boolean)
+  .map(url => url.replace(/\/$/, ''));
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && allowedOrigins.includes(origin.replace(/\/$/, ''))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization'
+    );
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET, POST, PUT, PATCH, DELETE, OPTIONS'
+    );
+    res.setHeader('Vary', 'Origin');
+  }
+
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
+
+// Render can still serve the frontend during development.
+app.use(express.static('public', {
+  maxAge: '30d',
+  immutable: true,
+  setHeaders(res, filePath) {
+    if (/\.html$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (/\.(css|js)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    }
+  }
+}));
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 12,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { error: 'Too many attempts. Please wait and try again.' }
+  message: {
+    error: 'Too many attempts. Please wait and try again.'
+  }
 });
 
 const otpLimiter = rateLimit({
@@ -42,11 +98,28 @@ const otpLimiter = rateLimit({
   limit: 3,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { error: 'Too many OTP requests. Please wait.' }
+  message: {
+    error: 'Too many OTP requests. Please wait.'
+  }
 });
 
-const normalisePhone = value => String(value || '').replace(/\D/g, '');
-const validPhone = phone => /^\d{8,15}$/.test(phone);
+const normalisePhone = value =>
+  String(value || '').replace(/\D/g, '');
+
+const validPhone = phone =>
+  /^\d{8,15}$/.test(phone);
+
+function cookieOptions() {
+  const production = process.env.NODE_ENV === 'production';
+
+  return {
+    httpOnly: true,
+    secure: production,
+    sameSite: production ? 'none' : 'lax',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  };
+}
 
 function currentPlayer(req) {
   const session = readSession(req.cookies.ft_session || '');
@@ -57,25 +130,43 @@ function requireLogin(req, res, next) {
   const player = currentPlayer(req);
 
   if (!player) {
-    return res.status(401).json({ error: 'Please log in again.' });
+    return res.status(401).json({
+      error: 'Please log in again.'
+    });
   }
 
   req.player = player;
   next();
 }
 
-function publicPlayer(p) {
+function publicPlayer(player) {
   return {
-    id: p.personnel_id,
-    name: p.display_name,
-    wall: p.wall,
-    district: p.district,
-    gold: p.gold,
-    bank: p.bank,
-    level: p.level,
-    xp: p.xp,
-    survival: p.survival,
-    reputation: p.reputation
+    id: player.personnel_id,
+    name: player.display_name,
+    wall: player.wall,
+    district: player.district,
+    danger: player.danger,
+
+    gold: player.gold,
+    bank: player.bank,
+
+    level: player.level,
+    xp: player.xp,
+    survival: player.survival,
+    reputation: player.reputation,
+
+    avatar: player.avatar_path || null,
+    cover: player.cover_path || null,
+    bio: player.bio || '',
+
+    regiment: player.regiment || null,
+    regimentRank: player.regiment_rank || 'Recruit',
+
+    titanKills: player.titan_kills || 0,
+
+    debt: isOwner(player.phone) ? 0 : (player.debt || 0),
+
+    isOwner: isOwner(player.phone)
   };
 }
 
@@ -88,27 +179,35 @@ app.get('/health', (_req, res) => {
   });
 });
 
-// CHECK EXISTING REGISTRATION INVITATION
-app.get('/api/registration/:token', async (req, res) => {
-  const crypto = await import('node:crypto');
+// CHECK REGISTRATION INVITATION
+app.get('/api/registration/:token', (req, res) => {
+  const crypto = requireCrypto();
 
   const tokenHash = crypto
     .createHash('sha256')
     .update(req.params.token)
     .digest('hex');
 
-  const row = db.prepare(
-    'SELECT phone, expires_at, used FROM registration_tokens WHERE token_hash = ?'
-  ).get(tokenHash);
+  const row = db.prepare(`
+    SELECT phone, expires_at, used
+    FROM registration_tokens
+    WHERE token_hash = ?
+  `).get(tokenHash);
 
   if (!row || row.used || row.expires_at < Date.now()) {
     return res.status(400).json({
-      error: 'This registration invitation has expired. Send .register to the bot again.'
+      error: 'This registration invitation has expired.'
     });
   }
 
   res.json({ phone: row.phone });
 });
+
+function requireCrypto() {
+  return cryptoModule;
+}
+
+import cryptoModule from 'node:crypto';
 
 // SEND REGISTRATION VERIFICATION CODE
 app.post('/api/send-registration-otp', otpLimiter, async (req, res) => {
@@ -185,12 +284,7 @@ app.post('/api/register', authLimiter, async (req, res) => {
       password: req.body.password
     });
 
-    res.cookie('ft_session', makeSession(player), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000
-    });
+    res.cookie('ft_session', makeSession(player), cookieOptions());
 
     res.json({
       ok: true,
@@ -206,38 +300,47 @@ app.post('/api/register', authLimiter, async (req, res) => {
 
 // LOGIN
 app.post('/api/login', authLimiter, async (req, res) => {
-  const phone = normalisePhone(req.body.phone);
+  try {
+    const phone = normalisePhone(req.body.phone);
 
-  if (!validPhone(phone)) {
-    return res.status(400).json({
-      error: 'Enter your WhatsApp number with country code.'
+    if (!validPhone(phone)) {
+      return res.status(400).json({
+        error: 'Enter your WhatsApp number with country code.'
+      });
+    }
+
+    const player = await checkPassword(
+      phone,
+      req.body.password || ''
+    );
+
+    if (!player) {
+      return res.status(401).json({
+        error: 'Incorrect number or password.'
+      });
+    }
+
+    res.cookie('ft_session', makeSession(player), cookieOptions());
+
+    res.json({
+      ok: true,
+      player: publicPlayer(player)
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      error: 'Login failed. Please try again.'
     });
   }
-
-  const player = await checkPassword(phone, req.body.password || '');
-
-  if (!player) {
-    return res.status(401).json({
-      error: 'Incorrect number or password.'
-    });
-  }
-
-  res.cookie('ft_session', makeSession(player), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000
-  });
-
-  res.json({
-    ok: true,
-    player: publicPlayer(player)
-  });
 });
 
 // LOGOUT
 app.post('/api/logout', (_req, res) => {
-  res.clearCookie('ft_session');
+  res.clearCookie('ft_session', {
+    ...cookieOptions(),
+    maxAge: undefined
+  });
+
   res.json({ ok: true });
 });
 
@@ -265,7 +368,7 @@ app.post('/api/forgot-password', otpLimiter, async (req, res) => {
     try {
       await sendWhatsAppText(
         phone,
-        `🔐 FOUNDING TITAN password reset\n\nYour one-time code is: ${otp}\n\nIt expires in 5 minutes. Never share this code with anyone. If you did not request this, ignore this message.`
+        `🔐 FOUNDING TITAN password reset\n\nYour one-time code is: ${otp}\n\nIt expires in 5 minutes. Never share this code with anyone.`
       );
 
     } catch (error) {
@@ -294,7 +397,11 @@ app.post('/api/reset-password', authLimiter, async (req, res) => {
       });
     }
 
-    await resetPassword(phone, req.body.otp, req.body.newPassword);
+    await resetPassword(
+      phone,
+      req.body.otp,
+      req.body.newPassword
+    );
 
     res.json({
       ok: true,
@@ -303,36 +410,39 @@ app.post('/api/reset-password', authLimiter, async (req, res) => {
 
   } catch (error) {
     res.status(400).json({
-      error: error.message
+      error: error.message || 'Password reset failed.'
     });
   }
 });
 
 // WORLD INFORMATION
 app.get('/api/world', requireLogin, (req, res) => {
-  const p = req.player;
-  const index = wallOrder.indexOf(p.wall);
+  const player = req.player;
+  const index = wallOrder.indexOf(player.wall);
   const nextWall = wallOrder[index + 1] || null;
 
+  const owner = isOwner(player.phone);
+  const cost = nextWall ? migrationCosts[nextWall] : null;
+
   res.json({
-    player: publicPlayer(p),
+    player: publicPlayer(player),
+    walls: wallProfiles,
     nextWall,
-    migrationCost: nextWall ? migrationCosts[nextWall] : null,
-    reputationRequired: nextWall ? migrationReputation[nextWall] : null,
+    migrationCost: nextWall ? (owner ? 0 : cost) : null,
+    reputationRequired: nextWall
+      ? migrationReputation[nextWall]
+      : null,
     migrationAvailable: Boolean(
-      nextWall &&
-      p.gold >= migrationCosts[nextWall] &&
-      p.survival >= 60 &&
-      p.reputation >= migrationReputation[nextWall]
+      nextWall && (owner || player.gold >= cost)
     ),
-    demo: true
+    demo: config.demoMode
   });
 });
 
-// MIGRATE TO ANOTHER WALL
+// MIGRATE TO THE NEXT WALL — MONEY ONLY
 app.post('/api/migrate', requireLogin, (req, res) => {
-  const p = getPlayer(req.player.phone);
-  const index = wallOrder.indexOf(p.wall);
+  const player = getPlayer(req.player.phone);
+  const index = wallOrder.indexOf(player.wall);
   const nextWall = wallOrder[index + 1];
 
   if (!nextWall) {
@@ -341,16 +451,12 @@ app.post('/api/migrate', requireLogin, (req, res) => {
     });
   }
 
-  const cost = migrationCosts[nextWall];
-  const repRequired = migrationReputation[nextWall];
+  const owner = isOwner(player.phone);
+  const cost = owner ? 0 : migrationCosts[nextWall];
 
-  if (
-    p.gold < cost ||
-    p.survival < 60 ||
-    p.reputation < repRequired
-  ) {
+  if (player.gold < cost) {
     return res.status(400).json({
-      error: `Migration requires ${cost.toLocaleString()} Gold, 60 survival and ${repRequired} reputation.`
+      error: `Migration requires ${cost.toLocaleString()} Gold.`
     });
   }
 
@@ -358,21 +464,45 @@ app.post('/api/migrate', requireLogin, (req, res) => {
     ? 'Trost District'
     : 'Stohess District';
 
-  db.prepare(
-    'UPDATE players SET gold = gold - ?, wall = ?, district = ?, reputation = reputation + 10 WHERE phone = ?'
-  ).run(cost, nextWall, district, p.phone);
+  const migrate = db.transaction(() => {
+    db.prepare(`
+      UPDATE players
+      SET
+        gold = gold - ?,
+        wall = ?,
+        district = ?,
+        danger = ?
+      WHERE phone = ?
+    `).run(
+      cost,
+      nextWall,
+      district,
+      wallProfiles[nextWall]?.titanRisk || 'Moderate',
+      player.phone
+    );
 
-  db.prepare(
-    'INSERT INTO transactions (phone, kind, amount, note) VALUES (?, ?, ?, ?)'
-  ).run(p.phone, 'migration', -cost, `Migrated to ${nextWall}`);
+    if (cost > 0) {
+      db.prepare(`
+        INSERT INTO transactions (phone, kind, amount, note)
+        VALUES (?, ?, ?, ?)
+      `).run(
+        player.phone,
+        'migration',
+        -cost,
+        `Migrated to ${nextWall}`
+      );
+    }
+  });
+
+  migrate();
 
   res.json({
     ok: true,
-    player: publicPlayer(getPlayer(p.phone))
+    player: publicPlayer(getPlayer(player.phone))
   });
 });
 
-// WEBSITE PAGES
+// WEBSITE PAGES — FALLBACK FOR RENDER
 app.get('/register', (_req, res) => {
   res.sendFile(new URL('../public/register.html', import.meta.url).pathname);
 });
@@ -391,7 +521,7 @@ app.get('*', (_req, res) => {
 
 // START SERVER
 app.listen(config.port, '0.0.0.0', () => {
-  console.log(`FOUNDING TITAN web server listening on ${config.port}`);
+  console.log(`FOUNDING TITAN API listening on ${config.port}`);
 });
 
 startBot().catch(error => {
