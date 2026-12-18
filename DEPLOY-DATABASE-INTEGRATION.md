@@ -1,16 +1,10 @@
-# FOUNDING TITAN — Database Integration Deployment
+# FOUNDING TITAN — Netlify + Render deployment
 
-## What changed
+## Deployment layout
 
-- Netlify now proxies `/api/*` and `/uploads/*` to the Render service in `public/_redirects`.
-- Login, registration and dashboard requests use same-origin URLs. This avoids relying on third-party cookies between the Netlify and Render domains.
-- Render remains the source of truth and continues to use SQLite at `/var/data/founding-titan.db`.
-- Added persistent profile image uploads under `/var/data/uploads` (the upload paths are stored in SQLite).
-- Added server-side profile name changes with a 7-day cooldown.
-- Added avatar and cover uploads with 5 MB limit and JPG/PNG/WEBP signature checks.
-- Added authenticated APIs for transactions, inventory reads, leaderboards, settings and password changes.
-- Added settings and inventory tables plus safe player-column migrations. Existing player rows are preserved.
-- Added `multer` to dependencies for multipart image uploads.
+- Netlify publishes the `public` directory as the player-facing website.
+- Render runs the Express API and WhatsApp bot.
+- `public/_redirects` proxies `/api/*`, `/uploads/*`, and `/pair` to the Render service so the browser uses the Netlify origin for requests and session cookies.
 
 ## Netlify settings
 
@@ -22,23 +16,28 @@ The `public/_redirects` file must be included in the published directory.
 
 ## Render environment
 
-Keep the existing persistent disk mounted at `/var/data` and keep:
+Set these values in the Render service environment:
 
-- `DATABASE_FILE=/var/data/founding-titan.db`
-- `AUTH_DIR=/var/data/auth_info`
-- `OWNER_NUMBER=6283891139988`
-- `JWT_SECRET` set to a strong secret
-- `FRONTEND_URL=https://YOUR-ACTUAL-NETLIFY-SITE.netlify.app` (replace with the real site domain, no trailing slash)
-- `BOT_PUBLIC_URL=https://paradis-26uu.onrender.com`
+- `NODE_ENV=production`
+- `OWNER_NUMBER=6283891139988` (founder phone, digits only)
+- `PAIRING_NUMBER=<main WhatsApp bot number, digits only>`
+- `JWT_SECRET=<strong unique secret>`
+- `FRONTEND_URL=https://paradis11.netlify.app`
+- `BOT_PUBLIC_URL=https://paradis11.netlify.app`
+- `DATABASE_FILE=./data/founding-titan.db`
+- `AUTH_DIR=./auth_info`
+- `DEMO_MODE=false`
 
-Do not delete or recreate the Render persistent disk. The schema changes are additive and are designed to preserve existing player records.
+`BOT_PUBLIC_URL` is used in player-facing WhatsApp messages, so it should point to the Netlify website. The Render backend URL is used by the Netlify proxy in `public/_redirects`.
+
+## Free Render storage warning
+
+The current free configuration uses local paths (`./data` and `./auth_info`) so the service can start without a paid persistent disk. Free-instance storage is ephemeral: SQLite player data, uploaded profile images, and WhatsApp authentication can be lost when the instance restarts, redeploys, or is replaced. Do not treat this as permanent production storage. Before relying on player accounts, move the database, uploads, and WhatsApp auth to persistent or external managed storage.
 
 ## Deployment order
 
-1. Push the entire updated project to the GitHub branch used by Render and Netlify.
+1. Push the entire updated project to the GitHub branch used by both services.
 2. Wait for Render to finish installing dependencies and deploying the backend.
 3. Confirm `https://paradis-26uu.onrender.com/health` responds successfully.
 4. Deploy Netlify with publish directory `public`.
-5. Sign in and test profile save, avatar upload, cover upload, wallet ledger, settings and leaderboard pages.
-
-If Netlify uses a custom domain, set `FRONTEND_URL` to that exact domain.
+5. Test registration, login, founder pairing portal, profile updates, image uploads, wallet ledger, settings, and leaderboards.
