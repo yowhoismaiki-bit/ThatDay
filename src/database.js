@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS players (
 
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT,
+  name_changed_at TEXT,
 
   last_daily TEXT,
   last_work TEXT
@@ -103,17 +104,25 @@ CREATE TABLE IF NOT EXISTS player_missions (
   FOREIGN KEY (mission_id) REFERENCES regiment_missions(id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_players_wall
-ON players(wall);
+CREATE TABLE IF NOT EXISTS player_settings (
+  phone TEXT PRIMARY KEY,
+  notifications_enabled INTEGER NOT NULL DEFAULT 1,
+  profile_visibility TEXT NOT NULL DEFAULT 'public',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
-CREATE INDEX IF NOT EXISTS idx_players_regiment
-ON players(regiment);
+CREATE TABLE IF NOT EXISTS inventory_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT NOT NULL,
+  item_key TEXT NOT NULL,
+  item_name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'General',
+  quantity INTEGER NOT NULL DEFAULT 1,
+  image_path TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(phone, item_key)
+);
 
-CREATE INDEX IF NOT EXISTS idx_transactions_phone
-ON transactions(phone);
-
-CREATE INDEX IF NOT EXISTS idx_player_missions_phone
-ON player_missions(phone);
 `);
 
 // Safely add new columns to databases created with older versions.
@@ -129,7 +138,8 @@ const migrations = {
   rent_exempt_until_level: 'INTEGER NOT NULL DEFAULT 5',
   next_payment_at: 'TEXT',
   titan_kills: 'INTEGER NOT NULL DEFAULT 0',
-  updated_at: 'TEXT'
+  updated_at: 'TEXT',
+  name_changed_at: 'TEXT'
 };
 
 const existingColumns = new Set(
@@ -154,3 +164,11 @@ export function logTransaction(phone, kind, amount, note = '') {
     VALUES (?, ?, ?, ?)
   `).run(phone, kind, amount, note);
 }
+
+db.exec(`
+CREATE INDEX IF NOT EXISTS idx_players_wall ON players(wall);
+CREATE INDEX IF NOT EXISTS idx_players_regiment ON players(regiment);
+CREATE INDEX IF NOT EXISTS idx_transactions_phone ON transactions(phone);
+CREATE INDEX IF NOT EXISTS idx_player_missions_phone ON player_missions(phone);
+CREATE INDEX IF NOT EXISTS idx_inventory_phone ON inventory_items(phone);
+`);

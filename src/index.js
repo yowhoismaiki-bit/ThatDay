@@ -3,7 +3,10 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
+import bcrypt from 'bcryptjs';
+import multer from 'multer';
 import { fileURLToPath } from 'node:url';
 
 import { config } from './config.js';
@@ -35,6 +38,25 @@ const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const publicDirectory = path.resolve(__dirname, '../public');
+const uploadDirectory = path.resolve(path.dirname(config.databaseFile), 'uploads');
+fs.mkdirSync(uploadDirectory, { recursive: true });
+
+const allowedImageTypes = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp'
+};
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, callback) => callback(null, uploadDirectory),
+    filename: (_req, file, callback) => callback(null, `${crypto.randomUUID()}${allowedImageTypes[file.mimetype] || '.img'}`)
+  }),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    if (!allowedImageTypes[file.mimetype]) return callback(new Error('Use a JPG, PNG or WEBP image.'));
+    callback(null, true);
+  }
+});
 
 app.set('trust proxy', 1);
 
@@ -81,6 +103,11 @@ app.use((req, res, next) => {
 // ========================================
 // STATIC FRONTEND — RENDER FALLBACK
 // ========================================
+
+app.use('/uploads', express.static(uploadDirectory, {
+  maxAge: '7d',
+  immutable: true
+}));
 
 app.use(express.static(publicDirectory, {
   maxAge: '1h',
@@ -165,7 +192,13 @@ function publicPlayer(player) {
 
   return {
     id: player.personnel_id,
+    personnelId: player.personnel_id,
+    personnel_id: player.personnel_id,
     name: player.display_name,
+    displayName: player.display_name,
+    display_name: player.display_name,
+    createdAt: player.created_at,
+    created_at: player.created_at,
 
     wall: player.wall,
     district: player.district,
@@ -180,7 +213,9 @@ function publicPlayer(player) {
     reputation: player.reputation,
 
     avatar: player.avatar_path || null,
+    avatarPath: player.avatar_path || null,
     cover: player.cover_path || null,
+    coverPath: player.cover_path || null,
     bio: player.bio || '',
 
     regiment: player.regiment || null,
@@ -567,6 +602,137 @@ app.post('/api/migrate', requireLogin, (req, res) => {
       error: error.message || 'Migration failed.'
     });
   }
+});
+
+// ========================================
+// PERSONNEL PROFILE, FILES AND ACCOUNT DATA
+// ========================================
+
+app.put('/api/profile', requireLogin, (req, res) => {
+  const displayName = String(req.body.displayName || '').trim();
+  if (displayName.length < 2 || displayName.length > 24) {
+    return res.status(400).json({ error: 'Display name must contain 2–24 characters.' });
+  }
+  if (!/^[\p{L}\p{N} _.'-]+$/u.test(displayName)) {
+    return res.status(400).json({ error: 'Display name contains unsupported characters.' });
+  }
+
+  const player = getPlayer(req.player.phone);
+  const nameChangedAt = player.name_changed_at ? new Date(`${player.name_changed_at.replace(' ', 'T')}Z`).getTime() : 0;
+  const cooldown = 7 * 24 * 60 * 60 * 1000;
+  if (player.display_name !== displayName && nameChangedAt && Date.now() - nameChangedAt < cooldown) {
+    const remainingDays = Math.ceil((cooldown - (Date.now() - nameChangedAt)) / (24 * 60 * 60 * 1000));
+    return res.status(429).json({ error: `Name changes are limited to once every 7 days. Try again in ${remainingDays} day(s).` });
+  }
+
+  db.prepare(`UPDATE players SET display_name = ?, name_changed_at = CASE WHEN display_name != ? THEN CURRENT_TIMESTAMP ELSE name_changed_at END, updated_at = CURRENT_TIMESTAMP WHERE phone = ?`)
+    .run(displayName, displayName, req.player.phone);
+
+  res.json({ ok: true, message: 'Personnel profile updated.', player: publicPlayer(getPlayer(req.player.phone)) });
+});
+
+function removePreviousUpload(previousPath) {
+  if (!previousPath || !previousPath.startsWith('/uploads/')) return;
+  const filename = path.basename(previousPath);
+  const fullPath = path.join(uploadDirectory, filename);
+  if (fullPath.startsWith(uploadDirectory + path.sep)) fs.promises.unlink(fullPath).catch(() => {});
+}
+
+function handleProfileImage(column) {
+  return [upload.single('image'), async (req, res, next) => {
+    try {
+      if (!req.file) return res.status(400).json({ error: 'Choose an image first.' });
+      const signature = Buffer.alloc(12);
+      const handle = await fs.promises.open(req.file.path, 'r');
+      await handle.read(signature, 0, 12, 0);
+      await handle.close();
+      const bytes = [...signature];
+      const validSignature = req.file.mimetype === 'image/jpeg'
+        ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+        : req.file.mimetype === 'image/png'
+          ? bytes.slice(0, 8).join(',') === '137,80,78,71,13,10,26,10'
+          : req.file.mimetype === 'image/webp'
+            ? signature.toString('ascii', 0, 4) === 'RIFF' && signature.toString('ascii', 8, 12) === 'WEBP'
+            : false;
+
+      if (!validSignature) {
+        await fs.promises.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ error: 'The uploaded file is not a valid JPG, PNG or WEBP image.' });
+      }
+
+      const player = getPlayer(req.player.phone);
+      const relativePath = `/uploads/${req.file.filename}`;
+      const previousPath = player[column];
+      db.prepare(`UPDATE players SET ${column} = ?, updated_at = CURRENT_TIMESTAMP WHERE phone = ?`)
+        .run(relativePath, req.player.phone);
+      removePreviousUpload(previousPath);
+      return res.json({ ok: true, image: relativePath, player: publicPlayer(getPlayer(req.player.phone)) });
+    } catch (error) {
+      if (req.file?.path) await fs.promises.unlink(req.file.path).catch(() => {});
+      next(error);
+    }
+  }];
+}
+
+app.post('/api/profile/avatar', requireLogin, ...handleProfileImage('avatar_path'));
+app.post('/api/profile/cover', requireLogin, ...handleProfileImage('cover_path'));
+
+app.get('/api/transactions', requireLogin, (req, res) => {
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+  const rows = db.prepare(`SELECT id, kind, amount, note, created_at AS createdAt FROM transactions WHERE phone = ? ORDER BY id DESC LIMIT ?`).all(req.player.phone, limit);
+  res.json({ transactions: rows });
+});
+
+app.get('/api/inventory', requireLogin, (req, res) => {
+  const items = db.prepare(`SELECT id, item_key AS itemKey, item_name AS name, category, quantity, image_path AS image FROM inventory_items WHERE phone = ? ORDER BY id DESC`).all(req.player.phone);
+  res.json({ items });
+});
+
+app.get('/api/leaderboards', requireLogin, (req, res) => {
+  const ownerPhone = config.ownerNumber;
+  const wealth = db.prepare(`SELECT p.personnel_id AS personnelId, p.display_name AS displayName, (p.gold + p.bank) AS score FROM players p LEFT JOIN player_settings ps ON ps.phone = p.phone WHERE p.phone != ? AND COALESCE(ps.profile_visibility, 'public') = 'public' ORDER BY score DESC, p.id ASC LIMIT 10`).all(ownerPhone);
+  const titanKills = db.prepare(`SELECT p.personnel_id AS personnelId, p.display_name AS displayName, p.titan_kills AS score FROM players p LEFT JOIN player_settings ps ON ps.phone = p.phone WHERE p.phone != ? AND COALESCE(ps.profile_visibility, 'public') = 'public' ORDER BY p.titan_kills DESC, p.id ASC LIMIT 10`).all(ownerPhone);
+  const survival = db.prepare(`SELECT p.personnel_id AS personnelId, p.display_name AS displayName, p.survival AS score FROM players p LEFT JOIN player_settings ps ON ps.phone = p.phone WHERE p.phone != ? AND COALESCE(ps.profile_visibility, 'public') = 'public' ORDER BY p.survival DESC, p.id ASC LIMIT 10`).all(ownerPhone);
+  const regiments = db.prepare(`SELECT regiment AS name, COUNT(*) AS members FROM players WHERE regiment IS NOT NULL AND regiment != '' GROUP BY regiment ORDER BY members DESC`).all();
+  res.json({ wealth, titanKills, survival, regiments });
+});
+
+app.get('/api/settings', requireLogin, (req, res) => {
+  db.prepare(`INSERT OR IGNORE INTO player_settings (phone) VALUES (?)`).run(req.player.phone);
+  const settings = db.prepare(`SELECT notifications_enabled AS notificationsEnabled, profile_visibility AS profileVisibility FROM player_settings WHERE phone = ?`).get(req.player.phone);
+  res.json({ settings });
+});
+
+app.put('/api/settings', requireLogin, (req, res) => {
+  const notificationsEnabled = req.body.notificationsEnabled === false ? 0 : 1;
+  const profileVisibility = ['public', 'private'].includes(req.body.profileVisibility) ? req.body.profileVisibility : 'public';
+  db.prepare(`INSERT INTO player_settings (phone, notifications_enabled, profile_visibility, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(phone) DO UPDATE SET notifications_enabled = excluded.notifications_enabled, profile_visibility = excluded.profile_visibility, updated_at = CURRENT_TIMESTAMP`)
+    .run(req.player.phone, notificationsEnabled, profileVisibility);
+  res.json({ ok: true, settings: { notificationsEnabled: Boolean(notificationsEnabled), profileVisibility } });
+});
+
+app.post('/api/change-password', requireLogin, authLimiter, async (req, res, next) => {
+  try {
+    const currentPassword = String(req.body.currentPassword || '');
+    const newPassword = String(req.body.newPassword || '');
+    if (newPassword.length < 8 || newPassword.length > 128) return res.status(400).json({ error: 'New password must contain 8–128 characters.' });
+    const player = getPlayer(req.player.phone);
+    const valid = await bcrypt.compare(currentPassword, player.password_hash);
+    if (!valid) return res.status(400).json({ error: 'Current password is incorrect.' });
+    const hash = await bcrypt.hash(newPassword, 12);
+    db.prepare(`UPDATE players SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE phone = ?`).run(hash, req.player.phone);
+    return res.json({ ok: true, message: 'Password changed successfully.' });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.use((error, req, res, next) => {
+  if (error instanceof multer.MulterError || /image|file/i.test(error.message || '')) {
+    return res.status(400).json({ error: error.message || 'Upload failed.' });
+  }
+  console.error('Unhandled server error:', error);
+  return res.status(500).json({ error: 'Internal server error.' });
 });
 
 // ========================================
