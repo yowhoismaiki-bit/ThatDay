@@ -1,4 +1,3 @@
-
 {
   "name": "founding-titan-demo",
   "version": "0.1.0",
@@ -21,6 +20,7 @@
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "jsonwebtoken": "^9.0.2",
-    "pino": "^9.6.0"
+    "pino": "^9.6.0",
+    "multer": "^2.0.2"
   }
 }
