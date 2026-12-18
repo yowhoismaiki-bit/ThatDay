@@ -1,4 +1,14 @@
-/* System-font stack: avoids a render-blocking external font request and works offline. */
+/* CUSTOM FONT SLOT — upload your font to public/assets/titan-archive.woff2 */
+@font-face{
+  font-family:"TitanArchive";
+  src:url("/assets/titan-archive.woff2") format("woff2");
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+}
+
+/* System fallbacks remain active until the custom font file is uploaded. */
+:root{--interface-font:"TitanArchive",Inter,system-ui,sans-serif;}
 
 :root{
 --bg:#171611;
@@ -21,7 +31,7 @@ body{
 margin:0;
 background:var(--bg);
 color:var(--text);
-font-family:Inter,system-ui,sans-serif;
+font-family:var(--interface-font);
 min-height:100vh;
 }
 
@@ -29,7 +39,7 @@ body:before{
 content:"";
 position:fixed;
 inset:0;
-background:linear-gradient(90deg,#15140ff2,#171611d9 52%,#171611f2),url('/assets/titan-chronicle.jpg') center/cover fixed;
+background:linear-gradient(90deg,#15140ff2,#171611d9 52%,#171611f2),url('/assets/titan-chronicle.webp') center/cover fixed;
 opacity:.24;
 z-index:-2;
 }
@@ -1625,7 +1635,10 @@ min-width:180px;
 .walls-current p{font-size:13px;color:#a9ad9f;margin:4px 0 0}
 .wall-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
 .wall-directory-card{min-width:0;background:#1b211b;border:1px solid rgba(190,164,105,.22);overflow:hidden}
-.wall-art-slot{min-height:132px;border:0;border-bottom:1px dashed rgba(190,164,105,.35);font-size:10px}
+.wall-art-slot{position:relative;display:block;min-height:132px;height:clamp(132px,17vw,190px);overflow:hidden;padding:0;border:0;border-bottom:1px solid rgba(190,164,105,.35);background:#111710}
+.wall-art-slot img{display:block;width:100%;height:100%;min-height:inherit;object-fit:cover;object-position:center;opacity:.9}
+.wall-directory-card:hover .wall-art-slot img{opacity:1}
+.wall-card-content h3,.walls-current>strong,.walls-policy-card h3{font-family:var(--interface-font),Georgia,serif}
 .wall-card-content{padding:16px}
 .wall-card-kicker{font-size:9px;letter-spacing:.14em;color:#b5a477}
 .wall-card-content h3{font-family:Georgia,serif;font-size:24px;color:#e5d8b8;margin:8px 0}

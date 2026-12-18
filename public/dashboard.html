@@ -19,16 +19,21 @@
       <div><strong id="menuPlayerName">PERSONNEL</strong><small id="menuPlayerId">ID: —</small></div>
     </div>
     <div class="menu-section">PERSONNEL SERVICES</div>
-    <button class="menu-item active" data-section="personal"><span class="icon-slot">ICON</span><span>Personal Files</span><b>01</b></button>
-    <button class="menu-item" data-section="marketplace"><span class="icon-slot">ICON</span><span>Marketplace</span><small>SOON</small></button>
-    <button class="menu-item" data-section="cards"><span class="icon-slot">ICON</span><span>Cards</span><small>SOON</small></button>
+    <button class="menu-item active" data-section="personal"><span class="icon-slot"><img src="/assets/icons/profile.png" alt=""></span><span>Personal Files</span><b>01</b></button>
+    <button class="menu-item" data-section="marketplace"><span class="icon-slot"><img src="/assets/icons/market.png" alt=""></span><span>Marketplace</span><small>SOON</small></button>
+<button class="menu-item" data-section="cards">
+  <span class="icon-slot">
+    <img src="/assets/icons/cards.png" alt=""></span>
+  <span>Cards</span>
+  <small>SOON</small>
+</button>
     <div class="menu-section">PARADIS COMMAND</div>
-    <button class="menu-item" data-section="regiments"><span class="icon-slot">ICON</span><span>Regiments</span><b>04</b></button>
-    <button class="menu-item" data-section="leaderboards"><span class="icon-slot">ICON</span><span>Leaderboards</span><b>05</b></button>
-    <button class="menu-item" data-section="walls"><span class="icon-slot">ICON</span><span>The Walls</span><b>06</b></button>
+    <button class="menu-item" data-section="regiments"><span class="icon-slot"><img src="/assets/icons/regiments.png" alt=""></span><span>Regiments</span><b>04</b></button>
+    <button class="menu-item" data-section="leaderboards"><span class="icon-slot"><img src="/assets/icons/leaderboards.png" alt=""></span><span>Leaderboards</span><b>05</b></button>
+    <button class="menu-item" data-section="walls"><span class="icon-slot"><img src="/assets/icons/walls" alt=""></span><span>The Walls</span><b>06</b></button>
     <div class="menu-section">ACCOUNT</div>
-    <button class="menu-item" data-section="settings"><span class="icon-slot">ICON</span><span>Settings</span><b>07</b></button>
-    <div class="menu-bottom"><div class="online-indicator"><span></span> PERSONNEL NETWORK ONLINE</div><button id="menuLogout" class="secondary menu-logout">LOG OUT OF NETWORK</button></div>
+    <button class="menu-item" data-section="settings"><span class="icon-slot"><img src="/assets/icons/account.png" alt=""></span><span>Settings</span><b>07</b></button>
+    <div class="menu-bottom"><div class="online-indicator"><span></span>NETWORK ONLINE</div><button id="menuLogout" class="secondary menu-logout">LOG OUT</button></div>
   </aside>
 
   <div class="shell command-shell">
@@ -43,12 +48,14 @@
 
     <main id="personal" class="dashboard-section">
       <div class="page-kicker"><span>PARADIS / PERSONNEL COMMAND</span><span>DOCUMENT FT-01 / ACTIVE</span></div>
-      <section class="profile-cover">
-        <div class="cover-placeholder"><span class="slot-label">[ COVER IMAGE — YOUR ARTWORK ]</span><span class="cover-code">WALLS • HUMANITY • SURVIVAL</span></div>
+     <section class="profile-cover">
+  <div class="cover-placeholder">
+    <img src="/assets/covers/default-cover.webp" alt="Profile cover">
+    <span class="cover-code">WALLS • HUMANITY • SURVIVAL</span>
         <div class="profile-identity">
           <div class="profile-avatar"><span>[AVATAR]</span><i>+</i></div>
-          <div class="profile-heading"><div class="eyebrow">ACTIVE PERSONNEL RECORD</div><h1 id="welcome">Welcome, survivor.</h1><div class="personnel-number">PERSONNEL ID <strong id="pid">—</strong></div></div>
-          <div class="identity-status"><span class="status-seal">[BADGE SLOT]</span><small>RECORD STATUS</small><strong>ACTIVE</strong></div>
+          <div class="profile-heading"><div class="eyebrow">ACTIVE PERSONNEL RECORD</div><h1 id="welcome">Welcome.</h1><div class="personnel-number">PERSONNEL ID <strong id="pid">—</strong></div></div>
+          <div class="identity-status"><span class="status-seal"><img src="/assets/icons/budge.png" alt=""></span><small>RECORD STATUS</small><strong>ACTIVE</strong></div>
         </div>
       </section>
 
@@ -68,20 +75,20 @@
       <section class="rpg-mission-board command-panel">
         <div class="panel-heading"><div><div class="eyebrow">OPERATIONS & PROGRESSION</div><h2>Field Operations</h2><p class="muted">Your next steps as a survivor of Paradis.</p></div><span class="panel-index">OPERATIONS / 02</span></div>
         <div class="rpg-operation-grid">
-          <article class="rpg-operation-card"><div class="rpg-operation-art">[ EXPEDITION ART SLOT ]<span>01</span></div><div class="rpg-operation-copy"><small>OUTER TERRITORY · HIGH RISK</small><h3>Beyond the Walls</h3><p>Expeditions, Titan encounters and resource recovery.</p><b class="rpg-operation-state">SCOUT OPERATIONS · IN DEVELOPMENT</b></div></article>
-          <article class="rpg-operation-card"><div class="rpg-operation-art">[ DEFENCE ART SLOT ]<span>02</span></div><div class="rpg-operation-copy"><small>INNER DEFENCE · MODERATE RISK</small><h3>District Defence</h3><p>Protect settlements, reinforce the perimeter and answer alerts.</p><b class="rpg-operation-state">GARRISON DUTY · IN DEVELOPMENT</b></div></article>
-          <article class="rpg-operation-card"><div class="rpg-operation-art">[ CONTRACT ART SLOT ]<span>03</span></div><div class="rpg-operation-copy"><small>INTERIOR · RESTRICTED ACCESS</small><h3>Special Contracts</h3><p>Secure assignments, investigations and elite opportunities.</p><b class="rpg-operation-state">MP CONTRACTS · IN DEVELOPMENT</b></div></article>
+          <article class="rpg-operation-card"><div class="rpg-operation-art"><img src="/assets/scout.jpg" alt=""><span>01</span></div><div class="rpg-operation-copy"><small>OUTER TERRITORY · HIGH RISK</small><h3>Beyond the Walls</h3><p>Expeditions, Titan encounters and resource recovery.</p><b class="rpg-operation-state">SCOUT OPERATIONS · IN DEVELOPMENT</b></div></article>
+          <article class="rpg-operation-card"><div class="rpg-operation-art"><img src="/assets/stationary.jpg" alt=""><span>02</span></div><div class="rpg-operation-copy"><small>INNER DEFENCE · MODERATE RISK</small><h3>District Defence</h3><p>Protect settlements, reinforce the perimeter and answer alerts.</p><b class="rpg-operation-state">GARRISON DUTY · IN DEVELOPMENT</b></div></article>
+          <article class="rpg-operation-card"><div class="rpg-operation-art"><img src="/assets/militarypolice.jpg" alt=""><span>03</span></div><div class="rpg-operation-copy"><small>INTERIOR · RESTRICTED ACCESS</small><h3>Special Contracts</h3><p>Secure assignments, investigations and elite opportunities.</p><b class="rpg-operation-state">MP CONTRACTS · IN DEVELOPMENT</b></div></article>
         </div>
-        <div class="rpg-board-footer"><span class="rpg-board-mark">[ NOTICE ICON SLOT ]</span><p><strong>COMMAND NOTICE</strong><br>Operations are currently a visual preview. Mission rewards, cooldowns and progression will only appear once connected to the game database.</p></div>
+        <div class="rpg-board-footer"><span class="rpg-board-mark"><img src="/assets/icons/notice.png" alt=""></span><p><strong>COMMAND NOTICE</strong><br>Operations are currently a visual preview. Mission rewards, cooldowns and progression will only appear once connected to the game database.</p></div>
       </section>
 
       <section class="stats-grid" aria-label="Personnel statistics">
-        <article class="stat stat-primary"><div class="stat-top"><small>GOLD WALLET</small><span class="stat-icon-slot">[ICON]</span></div><strong id="gold">—</strong><small class="stat-foot">AVAILABLE FUNDS</small></article>
-        <article class="stat"><div class="stat-top"><small>BANK RESERVE</small><span class="stat-icon-slot">[ICON]</span></div><strong id="bank">—</strong><small class="stat-foot">SECURED FUNDS</small></article>
-        <article class="stat"><div class="stat-top"><small>PERSONNEL LEVEL</small><span class="stat-icon-slot">[ICON]</span></div><strong id="level">—</strong><small class="stat-foot">PROGRESSION</small></article>
-        <article class="stat"><div class="stat-top"><small>SURVIVAL</small><span class="stat-icon-slot">[ICON]</span></div><strong id="survival">—</strong><small class="stat-foot">CONDITION INDEX</small></article>
-        <article class="stat"><div class="stat-top"><small>REPUTATION</small><span class="stat-icon-slot">[ICON]</span></div><strong id="rep">—</strong><small class="stat-foot">PUBLIC STANDING</small></article>
-        <article class="stat"><div class="stat-top"><small>TITAN ELIMINATIONS</small><span class="stat-icon-slot">[ICON]</span></div><strong id="titanKills">—</strong><small class="stat-foot">CONFIRMED RECORD</small></article>
+        <article class="stat stat-primary"><div class="stat-top"><small>GOLD WALLET</small><span class="stat-icon-slot"><img src="/assets/icons/wallet.png" alt=""></span></div><strong id="gold">—</strong><small class="stat-foot">AVAILABLE FUNDS</small></article>
+        <article class="stat"><div class="stat-top"><small>BANK RESERVE</small><span class="stat-icon-slot"><img src="/assets/icons/bank.png" alt=""></span></div><strong id="bank">—</strong><small class="stat-foot">SECURED FUNDS</small></article>
+        <article class="stat"><div class="stat-top"><small>PERSONNEL LEVEL</small><span class="stat-icon-slot"><img src="/assets/icons/level.png" alt=""></span></div><strong id="level">—</strong><small class="stat-foot">PROGRESSION</small></article>
+        <article class="stat"><div class="stat-top"><small>SURVIVAL</small><span class="stat-icon-slot"><img src="/assets/icons/stat.png" alt=""></span></div><strong id="survival">—</strong><small class="stat-foot">CONDITION INDEX</small></article>
+        <article class="stat"><div class="stat-top"><small>REPUTATION</small><span class="stat-icon-slot"><img src="/assets/icons/reputation.png" alt=""></span></div><strong id="rep">—</strong><small class="stat-foot">PUBLIC STANDING</small></article>
+        <article class="stat"><div class="stat-top"><small>TITAN ELIMINATIONS</small><span class="stat-icon-slot"><img src="/assets/icons/kills.png" alt=""></span></div><strong id="titanKills">—</strong><small class="stat-foot">CONFIRMED RECORD</small></article>
       </section>
 
       <div class="content-columns">
@@ -95,10 +102,10 @@
         </section>
         <section class="command-panel quick-panel">
           <div class="panel-heading"><div><div class="eyebrow">PERSONNEL DIRECTORY</div><h2>Quick Access</h2></div><span class="panel-index">02 / 03</span></div>
-          <button class="quick-link" data-section="personal"><span class="quick-icon">[ICON]</span><span><strong>Personal Record</strong><small>Identity, statistics and status</small></span><b>↗</b></button>
-          <button class="quick-link" data-section="regiments"><span class="quick-icon">[ICON]</span><span><strong>Regiment Headquarters</strong><small>Military branches and service</small></span><b>↗</b></button>
-          <button class="quick-link" data-section="walls"><span class="quick-icon">[ICON]</span><span><strong>Territory Registry</strong><small>Walls, districts and migration</small></span><b>↗</b></button>
-          <button class="quick-link" data-section="leaderboards"><span class="quick-icon">[ICON]</span><span><strong>Personnel Rankings</strong><small>Paradis-wide standings</small></span><b>↗</b></button>
+          <button class="quick-link" data-section="personal"><span class="quick-icon"><img src="/assets/icons/reco.png" alt=""></span><span><strong>Personal Record</strong><small>Identity, statistics and status</small></span><b>↗</b></button>
+          <button class="quick-link" data-section="regiments"><span class="quick-icon"><img src="/assets/icons/hq.png" alt=""></span><span><strong>Regiment Headquarters</strong><small>Military branches and service</small></span><b>↗</b></button>
+          <button class="quick-link" data-section="walls"><span class="quick-icon"><img src="/assets/icons/tr.png" alt=""></span><span><strong>Territory Registry</strong><small>Walls, districts and migration</small></span><b>↗</b></button>
+          <button class="quick-link" data-section="leaderboards"><span class="quick-icon"><img src="/assets/icons/pr.png" alt=""></span><span><strong>Personnel Rankings</strong><small>Paradis-wide standings</small></span><b>↗</b></button>
           <div class="notice-strip"><span class="notice-mark">[!]</span><span><strong>FIELD NOTICE</strong><small>Check your personnel record regularly for new orders.</small></span></div>
         </section>
       </div>
@@ -139,7 +146,7 @@
           <div class="record-summary-grid">
             <div><small>REGISTERED TERRITORY</small><strong id="recordWall">—</strong></div>
             <div><small>REGISTERED DISTRICT</small><strong id="recordDistrict">—</strong></div>
-            <div><small>REGIMENT</small><strong id="recordRegiment">CIVILIAN / UNASSIGNED</strong></div>
+            <div><small>REGIMENT</small><strong id="recordRegiment">CIVILIAN / ASSIGNED</strong></div>
             <div><small>MILITARY RANK</small><strong id="recordRank">CIVILIAN</strong></div>
           </div>
         </section>
@@ -152,7 +159,7 @@
             <article class="wallet-feature"><small>OUTSTANDING DEBT</small><strong id="fileDebt">—</strong><span>LIABILITIES</span></article>
           </div>
           <div class="ledger-heading"><div><div class="eyebrow">ACCOUNT ACTIVITY</div><h3>Recent transactions</h3></div><span class="record-tag">LEDGER</span></div>
-          <div id="transactionList" class="transaction-list"><div class="empty-ledger"><span class="empty-ledger-mark">[ LEDGER ICON SLOT ]</span><strong>LOADING TRANSACTION HISTORY</strong><p>Your account activity will appear here.</p></div></div>
+          <div id="transactionList" class="transaction-list"><div class="empty-ledger"><span class="empty-ledger-mark"><img src="/assets/icons/ledger.png" alt=""></span><strong>LOADING TRANSACTION HISTORY</strong><p>Your account activity will appear here.</p></div></div>
         </section>
 
         <section class="file-pane" data-file-pane="inventory" hidden>
@@ -206,9 +213,9 @@
         <div class="panel-heading"><div><div class="eyebrow">PARADIS MILITARY ORGANIZATION</div><h2>Regiment Headquarters</h2><p class="muted">Three branches. Three duties. One island to protect.</p></div><span class="panel-index">COMMAND / 04</span></div>
         <div class="regiment-notice"><span class="regiment-notice-mark">[ ! ]</span><div><strong>ENLISTMENT SYSTEM IN PREPARATION</strong><small>These are department previews. Joining, leaving, promotions and missions will be connected to the central personnel database in a later update.</small></div></div>
         <div class="regiment-grid">
-          <article class="regiment-card scouts-card"><div class="regiment-art-slot">[ SCOUT REGIMENT INSIGNIA / ARTWORK SLOT ]</div><div class="regiment-card-body"><div class="regiment-code">BRANCH 01 <span>EXPEDITIONARY</span></div><h3>Scout Regiment</h3><p>Venture beyond the walls, investigate Titan activity and recover valuable materials.</p><div class="regiment-detail"><small>PRIMARY DUTY</small><strong>EXPLORATION & TITAN EXTERMINATION</strong></div><div class="regiment-traits"><span>HIGH RISK</span><span>HIGH REWARD</span><span>FIELD OPERATIONS</span></div><button class="regiment-action" type="button" disabled>ENLISTMENT — COMING SOON</button></div></article>
-          <article class="regiment-card garrison-card"><div class="regiment-art-slot">[ GARRISON REGIMENT INSIGNIA / ARTWORK SLOT ]</div><div class="regiment-card-body"><div class="regiment-code">BRANCH 02 <span>DEFENCE</span></div><h3>Garrison Regiment</h3><p>Defend districts, maintain the walls and respond to emergencies within the territory.</p><div class="regiment-detail"><small>PRIMARY DUTY</small><strong>WALL DEFENCE & CIVILIAN PROTECTION</strong></div><div class="regiment-traits"><span>MODERATE RISK</span><span>STEADY DUTY</span><span>DEFENCE</span></div><button class="regiment-action" type="button" disabled>ENLISTMENT — COMING SOON</button></div></article>
-          <article class="regiment-card mp-card"><div class="regiment-art-slot">[ MILITARY POLICE INSIGNIA / ARTWORK SLOT ]</div><div class="regiment-card-body"><div class="regiment-code">BRANCH 03 <span>INTERIOR</span></div><h3>Military Police</h3><p>Maintain order within the interior, oversee security and carry out special assignments.</p><div class="regiment-detail"><small>PRIMARY DUTY</small><strong>INTERIOR SECURITY & SPECIAL OPERATIONS</strong></div><div class="regiment-traits"><span>ELITE ACCESS</span><span>HIGHER PAY</span><span>STRICT STANDARDS</span></div><button class="regiment-action" type="button" disabled>ENLISTMENT — COMING SOON</button></div></article>
+          <article class="regiment-card scouts-card"><div class="regiment-art-slot"><img src="/assets/scout.jpg" alt=""></div><div class="regiment-card-body"><div class="regiment-code">BRANCH 01 <span>EXPEDITIONARY</span></div><h3>Scout Regiment</h3><p>Venture beyond the walls, investigate Titan activity and recover valuable materials.</p><div class="regiment-detail"><small>PRIMARY DUTY</small><strong>EXPLORATION & TITAN EXTERMINATION</strong></div><div class="regiment-traits"><span>HIGH RISK</span><span>HIGH REWARD</span><span>FIELD OPERATIONS</span></div><button class="regiment-action" type="button" disabled>ENLISTMENT — COMING SOON</button></div></article>
+          <article class="regiment-card garrison-card"><div class="regiment-art-slot"><img src="/assets/stationary.jpg" alt=""></div><div class="regiment-card-body"><div class="regiment-code">BRANCH 02 <span>DEFENCE</span></div><h3>Garrison Regiment</h3><p>Defend districts, maintain the walls and respond to emergencies within the territory.</p><div class="regiment-detail"><small>PRIMARY DUTY</small><strong>WALL DEFENCE & CIVILIAN PROTECTION</strong></div><div class="regiment-traits"><span>MODERATE RISK</span><span>STEADY DUTY</span><span>DEFENCE</span></div><button class="regiment-action" type="button" disabled>ENLISTMENT — COMING SOON</button></div></article>
+          <article class="regiment-card mp-card"><div class="regiment-art-slot"><img src="/assets/militarypolice.jpg" alt=""></div><div class="regiment-card-body"><div class="regiment-code">BRANCH 03 <span>INTERIOR</span></div><h3>Military Police</h3><p>Maintain order within the interior, oversee security and carry out special assignments.</p><div class="regiment-detail"><small>PRIMARY DUTY</small><strong>INTERIOR SECURITY & SPECIAL OPERATIONS</strong></div><div class="regiment-traits"><span>ELITE ACCESS</span><span>HIGHER PAY</span><span>STRICT STANDARDS</span></div><button class="regiment-action" type="button" disabled>ENLISTMENT — COMING SOON</button></div></article>
         </div>
         <div class="regiment-record"><div><small>CURRENT ASSIGNMENT</small><strong id="regimentCurrent">CIVILIAN / UNASSIGNED</strong></div><div><small>MILITARY RANK</small><strong id="regimentCurrentRank">CIVILIAN</strong></div><div><small>PERSONNEL ID</small><strong id="regimentPersonnelId">—</strong></div></div>
         <div class="section-placeholder-footer">FOUNDING TITAN <span>•</span> HUMANITY'S LAST SANCTUARY</div>
@@ -216,26 +223,26 @@
       <section id="wallsWorkspace" class="command-panel walls-workspace hidden" aria-label="The three walls">
         <div class="panel-heading"><div><div class="eyebrow">PARADIS TERRITORIAL AUTHORITY</div><h2>The Three Walls</h2><p class="muted">Territory determines your opportunities, expenses and exposure to danger.</p></div><span class="panel-index">TERRITORY / 06</span></div>
         <div class="walls-intro">
-          <div class="walls-map-slot"><span>[ PARADIS ISLAND MAP IMAGE SLOT ]</span><small>ADD YOUR OWN MAP ARTWORK</small></div>
+          <div class="walls-map-slot"><span><img src="/assets/paradis.jpg" alt=""></span><small>paradis</small></div>
           <div class="walls-current"><div class="eyebrow">YOUR REGISTERED TERRITORY</div><strong id="wallsCurrentWall">—</strong><span id="wallsCurrentDistrict">DISTRICT: —</span><p id="wallsCurrentNote">Your current territory assignment will appear here.</p></div>
         </div>
         <div class="wall-directory-grid">
           <article class="wall-directory-card wall-maria-card">
-            <div class="wall-art-slot">[ WALL MARIA / OUTER FRONTIER IMAGE SLOT ]</div>
+            <div class="wall-art-slot"><img src="/assets/outer.jpg" alt="Wall Maria outer frontier" loading="lazy" decoding="async"></div>
             <div class="wall-card-content"><div class="wall-card-kicker">TERRITORY 01 · OUTER FRONTIER</div><h3>Wall Maria</h3><p>The frontier: dangerous, independent and rich in high-risk opportunities.</p>
               <div class="wall-facts"><div><small>RENT</small><strong>0 GOLD</strong></div><div><small>PROTECTION</small><strong>0 GOLD</strong></div><div><small>TITAN RISK</small><strong class="risk-high">VERY HIGH</strong></div></div>
               <div class="wall-card-subhead">TERRITORY PROFILE</div><ul><li>No rent or protection fees</li><li>Higher Titan extermination rewards</li><li>Frequent threats and possible invasions</li></ul>
             </div>
           </article>
           <article class="wall-directory-card wall-rose-card">
-            <div class="wall-art-slot">[ WALL ROSE / MIDDLE TERRITORY IMAGE SLOT ]</div>
+            <div class="wall-art-slot"><img src="/assets/middle.jpg" alt="Wall Rose middle territory" loading="lazy" decoding="async"></div>
             <div class="wall-card-content"><div class="wall-card-kicker">TERRITORY 02 · MIDDLE TERRITORY</div><h3>Wall Rose</h3><p>A balance of trade, security and steady work opportunities.</p>
               <div class="wall-facts"><div><small>RENT</small><strong>2,000 GOLD</strong></div><div><small>PROTECTION</small><strong>500 GOLD</strong></div><div><small>TITAN RISK</small><strong class="risk-mid">MODERATE</strong></div></div>
               <div class="wall-card-subhead">TERRITORY PROFILE</div><ul><li>Better markets and supplies</li><li>Stable civilian and military work</li><li>Occasional Titan emergencies</li></ul>
             </div>
           </article>
           <article class="wall-directory-card wall-sina-card">
-            <div class="wall-art-slot">[ WALL SINA / INTERIOR TERRITORY IMAGE SLOT ]</div>
+            <div class="wall-art-slot"><img src="/assets/inner.jpg" alt="Wall Sina interior territory" loading="lazy" decoding="async"></div>
             <div class="wall-card-content"><div class="wall-card-kicker">TERRITORY 03 · INTERIOR</div><h3>Wall Sina</h3><p>The inner territory: elite facilities, exclusive contracts and expensive living.</p>
               <div class="wall-facts"><div><small>RENT</small><strong>5,000 GOLD</strong></div><div><small>PROTECTION</small><strong>2,000 GOLD</strong></div><div><small>TITAN RISK</small><strong class="risk-low">LOW</strong></div></div>
               <div class="wall-card-subhead">TERRITORY PROFILE</div><ul><li>Higher-paying civilian opportunities</li><li>Exclusive contracts and facilities</li><li>Highest regular living expenses</li></ul>
@@ -243,31 +250,31 @@
           </article>
         </div>
         <div class="walls-policy-grid">
-          <section class="walls-policy-card"><div class="eyebrow">MIGRATION OFFICE</div><h3>Change your territory</h3><p>Migration costs depend on your destination. Your current eligibility and available route are shown in your personnel command panel.</p><div class="walls-policy-note">[ MIGRATION ROUTE / MAP IMAGE SLOT ]</div><small>Migration is a separate action. Territory information here is an overview, not a live booking or payment.</small></section>
+          <section class="walls-policy-card"><div class="eyebrow">MIGRATION OFFICE</div><h3>Change your territory</h3><p>Migration costs depend on your destination. Your current eligibility and available route are shown in your personnel command panel.</p><div class="walls-policy-note"><img src="/assets/paradis.jpg" alt=""></div><small>Migration is a separate action. Territory information here is an overview, not a live booking or payment.</small></section>
           <section class="walls-policy-card"><div class="eyebrow">RESIDENTIAL POLICY</div><h3>Living expenses</h3><p>Wall Rose and Wall Sina have recurring rent and protection charges. New residents receive a temporary exemption until the configured level.</p><div class="policy-line"><span>PAYMENT CYCLE</span><strong>CONFIGURED BY WORLD RULES</strong></div><div class="policy-line"><span>UNPAID CHARGES</span><strong>RECORDED AS DEBT</strong></div><div class="policy-line"><span>FOUNDER STATUS</span><strong>ECONOMICALLY EXEMPT</strong></div></section>
         </div>
         <div class="section-placeholder-footer">FOUNDING TITAN <span>•</span> HUMANITY'S LAST SANCTUARY</div>
       </section>
       <section id="leaderboardsWorkspace" class="command-panel leaderboards-workspace hidden" aria-label="Paradis leaderboards">
         <div class="panel-heading"><div><div class="eyebrow">PARADIS CENTRAL RECORDS</div><h2>Personnel Leaderboards</h2><p class="muted">A record of achievement across the island. Rankings will appear when the live records service is connected.</p></div><span class="panel-index">RANKINGS / 05</span></div>
-        <div class="leaderboard-notice"><span>[ RECORD STATUS ]</span><div><strong>LIVE PERSONNEL RANKINGS</strong><small>Rankings are calculated from current player records. Founder accounts are excluded from competitive wealth standings.</small></div></div>
+        <div class="leaderboard-notice"><span><img src="/assets/icons/stat.png" alt=""></span><div><strong>LIVE PERSONNEL RANKINGS</strong><small>Rankings are calculated from current player records. Founder accounts are excluded from competitive wealth standings.</small></div></div>
         <div class="leaderboard-grid">
-          <article class="leaderboard-card"><div class="leaderboard-card-head"><span>[ GOLD ICON SLOT ]</span><div><small>CLASSIFICATION 01</small><h3>Wealth</h3></div></div><p>Top personnel by combined wallet and bank balance.</p><div class="leaderboard-empty" data-board="wealth"><strong>LOADING RECORDS</strong><small>FINANCIAL REGISTRY</small></div></article>
-          <article class="leaderboard-card"><div class="leaderboard-card-head"><span>[ TITAN ICON SLOT ]</span><div><small>CLASSIFICATION 02</small><h3>Titan Eliminations</h3></div></div><p>Personnel recognized for confirmed Titan eliminations.</p><div class="leaderboard-empty" data-board="titanKills"><strong>LOADING RECORDS</strong><small>COMBAT REGISTRY</small></div></article>
-          <article class="leaderboard-card"><div class="leaderboard-card-head"><span>[ SURVIVAL ICON SLOT ]</span><div><small>CLASSIFICATION 03</small><h3>Survival</h3></div></div><p>Longest active service and survival achievements.</p><div class="leaderboard-empty" data-board="survival"><strong>LOADING RECORDS</strong><small>SURVIVAL REGISTRY</small></div></article>
-          <article class="leaderboard-card"><div class="leaderboard-card-head"><span>[ REGIMENT ICON SLOT ]</span><div><small>CLASSIFICATION 04</small><h3>Regiment Standing</h3></div></div><p>Branch performance and collective mission results.</p><div class="leaderboard-empty" data-board="regiments"><strong>LOADING RECORDS</strong><small>MILITARY REGISTRY</small></div></article>
+          <article class="leaderboard-card"><div class="leaderboard-card-head"><span><img src="/assets/icons/wallet.png" alt=""></span><div><small>CLASSIFICATION 01</small><h3>Wealth</h3></div></div><p>Top personnel by combined wallet and bank balance.</p><div class="leaderboard-empty" data-board="wealth"><strong>LOADING RECORDS</strong><small>FINANCIAL REGISTRY</small></div></article>
+          <article class="leaderboard-card"><div class="leaderboard-card-head"><span></span><div><small>CLASSIFICATION 02</small><img src="/assets/icons/kill.png" alt=""><h3>Titan Eliminations</h3></div></div><p>Personnel recognized for confirmed Titan eliminations.</p><div class="leaderboard-empty" data-board="titanKills"><strong>LOADING RECORDS</strong><small>COMBAT REGISTRY</small></div></article>
+          <article class="leaderboard-card"><div class="leaderboard-card-head"><span><img src="/assets/icons/stat.png" alt=""></span><div><small>CLASSIFICATION 03</small><h3>Survival</h3></div></div><p>Longest active service and survival achievements.</p><div class="leaderboard-empty" data-board="survival"><strong>LOADING RECORDS</strong><small>SURVIVAL REGISTRY</small></div></article>
+          <article class="leaderboard-card"><div class="leaderboard-card-head"><span><img src="/assets/icons/regiments.png" alt=""></span><div><small>CLASSIFICATION 04</small><h3>Regiment Standing</h3></div></div><p>Branch performance and collective mission results.</p><div class="leaderboard-empty" data-board="regiments"><strong>LOADING RECORDS</strong><small>MILITARY REGISTRY</small></div></article>
         </div>
         <div class="section-placeholder-footer">FOUNDING TITAN <span>•</span> HUMANITY'S LAST SANCTUARY</div>
       </section>
       <section id="settingsWorkspace" class="command-panel settings-workspace hidden" aria-label="Account settings">
         <div class="panel-heading"><div><div class="eyebrow">PERSONNEL ACCOUNT CONTROL</div><h2>Network Settings</h2><p class="muted">Manage account access, privacy and personal preferences.</p></div><span class="panel-index">ACCOUNT / 07</span></div>
-        <div class="settings-security-banner"><span>[ SECURITY FILE SLOT ]</span><div><strong>ACCOUNT SECURITY</strong><small>Your credentials and account permissions are managed by the secure server.</small></div><b>SERVER CONTROLLED</b></div>
+        <div class="settings-security-banner"><span><img src="/assets/icons/security.png" alt=""></span><div><strong>ACCOUNT SECURITY</strong><small>Your credentials and account permissions are managed by the secure server.</small></div><b>SERVER CONTROLLED</b></div>
         <div class="settings-grid">
-          <article class="settings-card"><div class="settings-card-icon">[ PROFILE ICON SLOT ]</div><div class="settings-card-copy"><small>PERSONNEL IDENTITY</small><h3>Profile customization</h3><p>Change your display name, profile picture and cover artwork in Personal Files.</p><button type="button" class="settings-action" data-settings-go="personal">OPEN PERSONAL FILES ↗</button></div></article>
-          <article class="settings-card"><div class="settings-card-icon">[ PASSWORD ICON SLOT ]</div><div class="settings-card-copy"><small>ACCESS CONTROL</small><h3>Password & sign-in</h3><p>Password changes and recovery will be handled through verified server-side security flows.</p><form id="passwordForm" class="settings-mini-form"><label>CURRENT PASSWORD<input name="currentPassword" type="password" autocomplete="current-password" required></label><label>NEW PASSWORD<input name="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label><button class="settings-action" type="submit">CHANGE PASSWORD</button><small id="passwordMessage" role="status"></small></form></div></article>
-          <article class="settings-card"><div class="settings-card-icon">[ PRIVACY ICON SLOT ]</div><div class="settings-card-copy"><small>INFORMATION CONTROL</small><h3>Privacy</h3><p>Your registration phone number is private. Personnel identity and military rank are controlled by the server.</p><span class="settings-status">PRIVATE INFORMATION PROTECTED</span></div></article>
-          <article class="settings-card"><div class="settings-card-icon">[ NOTIFICATION ICON SLOT ]</div><div class="settings-card-copy"><small>NETWORK PREFERENCES</small><h3>Notifications</h3><p>Notification preferences will be available when the messaging service is connected.</p><form id="preferencesForm" class="settings-mini-form"><label class="settings-check"><input name="notificationsEnabled" type="checkbox" checked> ENABLE NOTIFICATIONS</label><label>PROFILE VISIBILITY<select name="profileVisibility"><option value="public">PUBLIC PERSONNEL RECORD</option><option value="private">PRIVATE</option></select></label><button class="settings-action" type="submit">SAVE PREFERENCES</button><small id="preferencesMessage" role="status"></small></form></div></article>
-          <article class="settings-card settings-session-card"><div class="settings-card-icon">[ SESSION ICON SLOT ]</div><div class="settings-card-copy"><small>ACTIVE SESSION</small><h3>Current network session</h3><p>Your session is authenticated by the Paradis personnel server. Log out to end this session on this device.</p><button type="button" class="settings-action settings-logout" id="settingsLogout">LOG OUT OF NETWORK</button></div></article>
+          <article class="settings-card"><div class="settings-card-icon"><img src="/assets/icons/profile.png" alt=""></div><div class="settings-card-copy"><small>PERSONNEL IDENTITY</small><h3>Profile customization</h3><p>Change your display name, profile picture and cover artwork in Personal Files.</p><button type="button" class="settings-action" data-settings-go="personal">OPEN PERSONAL FILES ↗</button></div></article>
+          <article class="settings-card"><div class="settings-card-icon"><img src="/assets/icons/profile.png" alt=""></div><div class="settings-card-copy"><small>ACCESS CONTROL</small><h3>Password & sign-in</h3><p>Password changes and recovery will be handled through verified server-side security flows.</p><form id="passwordForm" class="settings-mini-form"><label>CURRENT PASSWORD<input name="currentPassword" type="password" autocomplete="current-password" required></label><label>NEW PASSWORD<input name="newPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label><button class="settings-action" type="submit">CHANGE PASSWORD</button><small id="passwordMessage" role="status"></small></form></div></article>
+          <article class="settings-card"><div class="settings-card-icon"><img src="/assets/icons/security.png" alt=""></div><div class="settings-card-copy"><small>INFORMATION CONTROL</small><h3>Privacy</h3><p>Your registration phone number is private. Personnel identity and military rank are controlled by the server.</p><span class="settings-status">PRIVATE INFORMATION PROTECTED</span></div></article>
+          <article class="settings-card"><div class="settings-card-icon"><img src="/assets/icons/reco.png" alt=""></div><div class="settings-card-copy"><small>NETWORK PREFERENCES</small><h3>Notifications</h3><p>Notification preferences will be available when the messaging service is connected.</p><form id="preferencesForm" class="settings-mini-form"><label class="settings-check"><input name="notificationsEnabled" type="checkbox" checked> ENABLE NOTIFICATIONS</label><label>PROFILE VISIBILITY<select name="profileVisibility"><option value="public">PUBLIC PERSONNEL RECORD</option><option value="private">PRIVATE</option></select></label><button class="settings-action" type="submit">SAVE PREFERENCES</button><small id="preferencesMessage" role="status"></small></form></div></article>
+          <article class="settings-card settings-session-card"><div class="settings-card-icon"><img src="/assets/icons/record.png" alt=""></div><div class="settings-card-copy"><small>ACTIVE SESSION</small><h3>Current network session</h3><p>Your session is authenticated by the Paradis personnel server. Log out to end this session on this device.</p><button type="button" class="settings-action settings-logout" id="settingsLogout">LOG OUT OF NETWORK</button></div></article>
         </div>
         <div class="section-placeholder-footer">FOUNDING TITAN <span>•</span> HUMANITY'S LAST SANCTUARY</div>
       </section>

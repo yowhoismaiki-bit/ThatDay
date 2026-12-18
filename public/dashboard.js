@@ -169,7 +169,7 @@ async function loadDashboard() {
     setText('gold', player.isOwner ? '∞' : money(player.gold)); setText('bank', player.isOwner ? '∞' : money(player.bank));
     setText('level', player.level); setText('survival', player.survival); setText('rep', player.reputation);
     setText('district', player.district); setText('wall', player.wall); setText('titanKills', player.titanKills ?? 0);
-    setText('hudClass', player.regiment || 'CIVILIAN');
+    setText('hudClass', player.playerClass || (player.isOwner ? 'FOUNDING' : (player.regiment || 'CIVILIAN')));
     setText('hudRank', player.regimentRank || 'UNASSIGNED PERSONNEL');
     setText('hudLevel', player.level ?? '—');
     setText('hudTerritory', player.wall || '—');
@@ -179,7 +179,7 @@ async function loadDashboard() {
     setValue('editPersonnelId', personnelId);
     setText('recordWall', player.wall); setText('recordDistrict', player.district);
     setText('recordRegiment', player.regiment || 'CIVILIAN / UNASSIGNED');
-    setText('recordRank', player.regimentRank || 'CIVILIAN');
+    setText('recordRank', player.isOwner ? 'FOUNDING' : (player.regimentRank || 'CIVILIAN'));
     setText('fileGold', player.isOwner ? '∞' : money(player.gold)); setText('fileBank', player.isOwner ? '∞' : money(player.bank)); setText('fileDebt', money(player.debt));
     setText('servicePersonnelId', personnelId); setText('serviceLevel', player.level);
     setText('serviceKills', player.titanKills ?? 0); setText('serviceRep', player.reputation);
