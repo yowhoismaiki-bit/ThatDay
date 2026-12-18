@@ -1,0 +1,3 @@
+# Keep API calls and session cookies on the Netlify site origin.
+/api/*  https://paradis-26uu.onrender.com/api/:splat  200
+/uploads/*  https://paradis-26uu.onrender.com/uploads/:splat  200

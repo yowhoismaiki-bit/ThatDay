@@ -2,7 +2,7 @@
 // FOUNDING TITAN — LOGIN & PASSWORD RECOVERY
 
 // Replace this with your actual Render backend URL before deploying.
-const API_BASE = 'https://YOUR-RENDER-SERVICE.onrender.com';
+const API_BASE = ''; // Netlify proxies /api and /uploads to Render.
 
 const $ = id => document.getElementById(id);
 

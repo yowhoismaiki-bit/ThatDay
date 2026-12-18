@@ -2,7 +2,7 @@
 // FOUNDING TITAN — PERSONNEL ENLISTMENT
 
 // Replace with your actual Render backend URL before deployment.
-const API_BASE = 'https://YOUR-RENDER-SERVICE.onrender.com';
+const API_BASE = ''; // Netlify proxies /api and /uploads to Render.
 
 const $ = id => document.getElementById(id);
 const token = new URLSearchParams(location.search).get('token');
